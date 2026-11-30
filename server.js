@@ -92,33 +92,31 @@ async function saveRoomRecord(roomObj) {
 }
 
 async function listActiveRooms() {
-  const now = Date.now();
   const roomsMap = new Map();
 
+  // Chỉ hiển thị phòng thực sự còn người chơi trong phiên server hiện tại.
+  // Các bản ghi MongoDB cũ sau khi server khởi động lại không được xem là phòng đang mở.
   if (dbConnected) {
-    const docs = await GameRoom.find({
-      status: 'active',
-      updatedAt: { $gte: now - 1000 * 60 * 60 * 6 }
-    })
+    const docs = await GameRoom.find({ status: 'active' })
       .sort({ updatedAt: -1 })
-      .limit(30)
       .lean();
-    for (const r of docs) roomsMap.set(r.roomCode, r);
-  }
 
-  for (const [code, r] of memRooms.entries()) {
-    if (r.status === 'active' && !roomsMap.has(code)) {
-      roomsMap.set(code, r);
+    for (const r of docs) {
+      const liveCount = activeRoomPlayers.get(r.roomId)?.size || 0;
+      if (liveCount > 0) {
+        roomsMap.set(r.roomCode, { ...r, playerCount: liveCount });
+      }
     }
   }
 
-  return Array.from(roomsMap.values()).map((r) => {
+  for (const [code, r] of memRooms.entries()) {
     const liveCount = activeRoomPlayers.get(r.roomId)?.size || 0;
-    return {
-      ...r,
-      playerCount: liveCount
-    };
-  });
+    if (r.status === 'active' && liveCount > 0 && !roomsMap.has(code)) {
+      roomsMap.set(code, { ...r, playerCount: liveCount });
+    }
+  }
+
+  return Array.from(roomsMap.values()).slice(0, 30);
 }
 
 async function upsertProfile(data) {
@@ -156,6 +154,14 @@ async function removePlayerFromCurrentRoom(socket) {
     playersMap.delete(socket.id);
     if (playersMap.size === 0) {
       activeRoomPlayers.delete(roomId);
+
+      // Người cuối cùng rời phòng: xóa hẳn phòng khỏi RAM và MongoDB.
+      memRooms.delete(roomCode);
+      if (dbConnected) {
+        await GameRoom.deleteOne({ roomCode }).catch((err) => {
+          console.error('[room:cleanup] Không thể xóa phòng:', roomCode, err.message);
+        });
+      }
     }
   }
 
@@ -508,7 +514,19 @@ app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
-connectDatabase().finally(() => {
+connectDatabase().finally(async () => {
+  // Sau khi server khởi động lại, các socket cũ không còn tồn tại.
+  // Vì vậy mọi phòng active lưu từ phiên trước đều là phòng ma và cần dọn.
+  if (dbConnected) {
+    try {
+      const result = await GameRoom.deleteMany({ status: 'active' });
+      console.log(`[ROOM] Đã dọn ${result.deletedCount || 0} phòng cũ sau khi server khởi động.`);
+    } catch (err) {
+      console.error('[ROOM] Không thể dọn phòng cũ:', err.message);
+    }
+  }
+  memRooms.clear();
+
   server.listen(PORT, '0.0.0.0', () => {
     console.log(`[SERVER] GALACTIC WAR đang chạy trên cổng ${PORT}`);
   });
