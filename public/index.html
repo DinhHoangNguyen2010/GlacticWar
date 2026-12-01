@@ -503,6 +503,50 @@
   </div>
 
   <!-- ===================================================================== -->
+  <!-- 2B. TEAM PICKER MODAL (SHOWS LIVE TEAM COUNTS BEFORE JOINING)         -->
+  <!-- ===================================================================== -->
+  <div id="team-select-modal"
+    class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center p-4">
+    <div class="sci-panel rounded-2xl w-full max-w-md p-5 border border-cyan-400/50 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-700/80 pb-3">
+        <div>
+          <h3 class="font-orbitron text-base sm:text-lg font-black text-white">CHỌN ĐỘI TRƯỚC KHI VÀO</h3>
+          <p id="team-picker-room-info" class="text-xs text-cyan-300 mt-0.5">Phòng #------</p>
+        </div>
+        <button onclick="UI.closeTeamPicker()"
+          class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-rose-600 text-white font-bold cursor-pointer">✕</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <button id="pick-team-alpha" type="button" onclick="Multiplayer.confirmJoinWithTeam('alpha')"
+          class="sci-card p-3.5 rounded-xl border-sky-400/50 text-left flex flex-col justify-between gap-2 cursor-pointer">
+          <div class="flex items-center justify-between">
+            <span class="font-orbitron text-sm font-black text-sky-400">ĐỘI XANH (ALPHA)</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
+          </div>
+          <div id="team-count-alpha" class="font-orbitron text-lg font-black text-white">0 người</div>
+          <div class="text-[11px] text-slate-300">Bấm để vào đội Xanh</div>
+        </button>
+
+        <button id="pick-team-omega" type="button" onclick="Multiplayer.confirmJoinWithTeam('omega')"
+          class="sci-card p-3.5 rounded-xl border-rose-400/50 text-left flex flex-col justify-between gap-2 cursor-pointer">
+          <div class="flex items-center justify-between">
+            <span class="font-orbitron text-sm font-black text-rose-400">ĐỘI ĐỎ (OMEGA)</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span>
+          </div>
+          <div id="team-count-omega" class="font-orbitron text-lg font-black text-white">0 người</div>
+          <div class="text-[11px] text-slate-300">Bấm để vào đội Đỏ</div>
+        </button>
+      </div>
+
+      <button type="button" onclick="Multiplayer.confirmJoinWithTeam(null)"
+        class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-400/40 text-amber-300 font-orbitron text-xs font-bold cursor-pointer">
+        ⚖️ TỰ ĐỘNG VÀO ĐỘI ÍT NGƯỜI HƠN
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
   <!-- 3. IN-GAME COMBAT HUD                                                 -->
   <!-- ===================================================================== -->
   <div id="ui-hud" class="fixed inset-0 z-20 hidden pointer-events-none">
@@ -516,15 +560,28 @@
         <span class="font-orbitron text-[10px] tracking-widest text-cyan-400/90 font-bold">RADAR // 150M</span>
       </div>
 
-      <!-- Khung Chat Trong Trận -->
+      <!-- Khung Chat Trong Trận (Chat Tổng & Chat Đội) -->
       <div id="in-game-chat"
         class="w-64 sm:w-72 rounded-xl bg-slate-950/65 backdrop-blur-md border border-cyan-400/30 p-2 flex flex-col gap-1.5 pointer-events-auto transition-opacity duration-300 opacity-75 hover:opacity-100">
+        <div class="flex items-center justify-between gap-1 text-[10px] font-orbitron">
+          <div class="flex gap-1">
+            <button id="chat-tab-all" type="button" onclick="UI.setChatChannel('all')"
+              class="px-2 py-0.5 rounded bg-cyan-500 text-slate-950 font-bold cursor-pointer">
+              TỔNG
+            </button>
+            <button id="chat-tab-team" type="button" onclick="UI.setChatChannel('team')"
+              class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-bold cursor-pointer">
+              ĐỘI
+            </button>
+          </div>
+          <span id="chat-channel-hint" class="text-cyan-300/80 font-inter">Kênh: Tổng</span>
+        </div>
         <div id="chat-messages"
           class="h-24 sm:h-28 overflow-y-auto text-[11px] sm:text-xs space-y-1 pr-1 font-inter break-words">
           <div class="text-cyan-300/80 italic">Nhấn [Enter] hoặc chạm vào ô dưới để chat...</div>
         </div>
         <div class="flex gap-1">
-          <input id="chat-input" type="text" maxlength="120" placeholder="[Enter] Nhập tin nhắn..."
+          <input id="chat-input" type="text" maxlength="120" placeholder="[Enter] Chat tổng phòng..."
             class="flex-1 bg-slate-900/90 border border-slate-700 focus:border-cyan-400 rounded-lg px-2 py-1 text-xs text-white outline-none" />
           <button onclick="UI.sendChatMessage()"
             class="px-2.5 py-1 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-orbitron font-bold text-[10px] cursor-pointer">
@@ -1105,6 +1162,7 @@
       roomId: null,
       roomCode: null,
       team: 'alpha',
+      chatChannel: 'all',
       alphaScore: 0,
       omegaScore: 0,
       matchTimeLeft: 300,
@@ -3770,9 +3828,55 @@
         });
       },
 
+      pendingJoinCode: null,
+
+      openTeamPickerForRoom(roomCode, roomName = '', alphaCount = 0, omegaCount = 0, maxPlayers = 10) {
+        const code = String(roomCode || '').trim().toUpperCase();
+        if (!code) {
+          UI.toast('Vui lòng nhập mã phòng!', 'error');
+          return;
+        }
+        this.pendingJoinCode = code;
+        UI.openTeamPicker({
+          roomCode: code,
+          roomName: roomName || `Phòng ${code}`,
+          alphaCount,
+          omegaCount,
+          maxPlayers
+        });
+      },
+
+      async confirmJoinWithTeam(teamChoice = null) {
+        const code = this.pendingJoinCode;
+        this.pendingJoinCode = null;
+        UI.closeTeamPicker();
+        if (!code) return;
+        await this.joinRoom(code, teamChoice);
+      },
+
+      async promptTeamByRoomCode(rawCode) {
+        const code = String(rawCode || '').trim().toUpperCase();
+        if (!code) {
+          UI.toast('Vui lòng nhập mã phòng!', 'error');
+          return;
+        }
+        try {
+          const resp = await fetch('/api/rooms', { cache: 'no-store' });
+          const data = await resp.json();
+          const rooms = Array.isArray(data.rooms) ? data.rooms : [];
+          const found = rooms.find(r => String(r.roomCode || '').toUpperCase() === code);
+          if (found && found.mode !== 'dungeon') {
+            this.openTeamPickerForRoom(found.roomCode, found.name, found.alphaCount || 0, found.omegaCount || 0, found.maxPlayers || 10);
+            return;
+          }
+        } catch (_) {}
+        await this.joinRoom(code, null);
+      },
+
       switchTeamInMatch() {
         if (State.mode !== 'multiplayer') return;
         State.team = State.team === 'alpha' ? 'omega' : 'alpha';
+        UI.setChatChannel(State.chatChannel);
         PlayerController.spawnLocalPlayer();
         this.pushPlayerState();
         UI.toast(`Bạn đã chuyển sang đội ${State.team.toUpperCase()}!`, 'info');
@@ -3900,7 +4004,9 @@
           Engine3D.spawnExplosion(originVec, 0x00f0ff, 18, 1.1);
           Engine3D.spawnShockwaveRing(originVec, 0x00f0ff, 4.0);
         } else if (ev.type === 'chat' && ev.message) {
-          UI.appendChatMessage(ev.senderName || 'Chiến Binh', ev.message, ev.team || 'alpha');
+          const channel = ev.channel === 'team' ? 'team' : 'all';
+          if (channel === 'team' && ev.team && ev.team !== State.team) return;
+          UI.appendChatMessage(ev.senderName || 'Chiến Binh', ev.message, ev.team || 'alpha', channel);
         }
       },
 
@@ -4759,16 +4865,65 @@
         setTimeout(() => item.remove(), 6000);
       },
 
-      appendChatMessage(sender, text, team = 'alpha') {
+      openTeamPicker({ roomCode, roomName, alphaCount = 0, omegaCount = 0, maxPlayers = 10 }) {
+        const modal = document.getElementById('team-select-modal');
+        if (!modal) return;
+        const halfCap = Math.max(1, Math.floor(maxPlayers / 2));
+        document.getElementById('team-picker-room-info').textContent = `${roomName} [${roomCode}] • Xanh (${alphaCount}) / Đỏ (${omegaCount})`;
+        document.getElementById('team-count-alpha').textContent = `${alphaCount} / ${halfCap} người`;
+        document.getElementById('team-count-omega').textContent = `${omegaCount} / ${halfCap} người`;
+
+        const btnA = document.getElementById('pick-team-alpha');
+        const btnO = document.getElementById('pick-team-omega');
+        if (btnA && btnO) {
+          btnA.classList.toggle('active', alphaCount < omegaCount);
+          btnO.classList.toggle('active', omegaCount < alphaCount);
+        }
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      },
+
+      closeTeamPicker() {
+        const modal = document.getElementById('team-select-modal');
+        if (!modal) return;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      },
+
+      setChatChannel(channel) {
+        State.chatChannel = channel === 'team' ? 'team' : 'all';
+        const allBtn = document.getElementById('chat-tab-all');
+        const teamBtn = document.getElementById('chat-tab-team');
+        const hint = document.getElementById('chat-channel-hint');
+        const input = document.getElementById('chat-input');
+
+        if (allBtn && teamBtn) {
+          if (State.chatChannel === 'all') {
+            allBtn.className = 'px-2 py-0.5 rounded bg-cyan-500 text-slate-950 font-bold cursor-pointer';
+            teamBtn.className = 'px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-bold cursor-pointer';
+          } else {
+            teamBtn.className = 'px-2 py-0.5 rounded bg-amber-400 text-slate-950 font-bold cursor-pointer';
+            allBtn.className = 'px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-bold cursor-pointer';
+          }
+        }
+        if (hint) hint.textContent = State.chatChannel === 'team' ? `Kênh: Đội (${State.team === 'omega' ? 'ĐỎ' : 'XANH'})` : 'Kênh: Tổng';
+        if (input) input.placeholder = State.chatChannel === 'team' ? '[Enter] Chat riêng với đội...' : '[Enter] Chat tổng phòng...';
+      },
+
+      appendChatMessage(sender, text, team = 'alpha', channel = 'all') {
         const box = document.getElementById('chat-messages');
         const container = document.getElementById('in-game-chat');
         if (!box) return;
         const line = document.createElement('div');
+        const isTeamMsg = channel === 'team';
+        const tagText = isTeamMsg ? '[ĐỘI]' : '[TỔNG]';
+        const tagClass = isTeamMsg ? 'text-amber-300 font-bold' : 'text-cyan-300 font-bold';
         const nameColor = team === 'omega' ? 'text-rose-400' : 'text-sky-400';
-        line.innerHTML = `<span class="font-bold ${nameColor}">${sender}:</span> <span class="text-slate-100"></span>`;
+
+        line.innerHTML = `<span class="${tagClass}">${tagText}</span> <span class="font-bold ${nameColor}">${sender}:</span> <span class="text-slate-100"></span>`;
         line.querySelector('span:last-child').textContent = text;
         box.appendChild(line);
-        if (box.children.length > 35) box.firstChild.remove();
+        if (box.children.length > 40) box.firstChild.remove();
         box.scrollTop = box.scrollHeight;
 
         if (container) {
@@ -4788,10 +4943,12 @@
         if (!input) return;
         const msg = input.value.trim();
         if (!msg) return;
+        const channel = State.chatChannel === 'team' ? 'team' : 'all';
         input.value = '';
-        this.appendChatMessage(State.callsign + ' (Bạn)', msg, State.team);
+        this.appendChatMessage(State.callsign + ' (Bạn)', msg, State.team, channel);
         Multiplayer.broadcastEvent({
           type: 'chat',
+          channel,
           team: State.team,
           message: msg
         });
@@ -5005,7 +5162,7 @@
                   <h3 class="font-orbitron text-sm font-bold text-amber-400">2. VÀO BẰNG MÃ PHÒNG</h3>
                   <div class="flex gap-2">
                     <input id="mp-join-code" type="text" maxlength="6" placeholder="Nhập mã 6 ký tự..." class="flex-1 px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white uppercase font-orbitron" />
-                    <button onclick="Multiplayer.joinRoom(document.getElementById('mp-join-code').value)" class="px-4 py-2 rounded-lg bg-amber-500 text-slate-950 font-orbitron text-xs font-bold cursor-pointer">
+                    <button onclick="Multiplayer.promptTeamByRoomCode(document.getElementById('mp-join-code').value)" class="px-4 py-2 rounded-lg bg-amber-500 text-slate-950 font-orbitron text-xs font-bold cursor-pointer">
                       VÀO
                     </button>
                   </div>
@@ -5199,14 +5356,23 @@
 
           box.innerHTML = rooms.map(r => {
             const mDef = MAPS.find(m => m.id === r.mapId) || MAPS[0];
-            const tag = r.mode === 'dungeon' ? '<span class="text-rose-400 font-bold">[DUNGEON]</span>' : `<span class="text-cyan-400">[${r.roomCode}]</span>`;
+            const isDungeon = r.mode === 'dungeon';
+            const aCnt = r.alphaCount || 0;
+            const oCnt = r.omegaCount || 0;
+            const tag = isDungeon
+              ? '<span class="text-rose-400 font-bold">[DUNGEON]</span>'
+              : `<span class="text-cyan-400">[${r.roomCode}]</span> <span class="text-xs font-bold text-sky-400">(Xanh: ${aCnt})</span> <span class="text-xs font-bold text-rose-400">(Đỏ: ${oCnt})</span>`;
+            const safeName = String(r.name || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+            const joinAction = isDungeon
+              ? `Multiplayer.joinRoom('${r.roomCode}')`
+              : `Multiplayer.openTeamPickerForRoom('${r.roomCode}', '${safeName}', ${aCnt}, ${oCnt}, ${r.maxPlayers || 10})`;
             return `
               <div class="sci-card p-3 rounded-xl flex items-center justify-between gap-2">
                 <div>
                   <div class="font-orbitron text-sm font-bold text-white">${r.name} ${tag}</div>
                   <div class="text-xs text-slate-400">Chủ phòng: ${r.hostName} • ${mDef.name} • ${r.playerCount || 0}/${r.maxPlayers || 10} người</div>
                 </div>
-                <button onclick="Multiplayer.joinRoom('${r.roomCode}')" class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-orbitron text-xs font-black cursor-pointer">
+                <button onclick="${joinAction}" class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-orbitron text-xs font-black cursor-pointer">
                   THAM GIA
                 </button>
               </div>
