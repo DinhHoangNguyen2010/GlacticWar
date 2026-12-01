@@ -826,21 +826,14 @@
     // A. GLOBAL GAME DATA: 15 CHARACTERS, 5 WEAPONS, 6 MAPS (5 PVP + 1 DUNGEON)
     // =========================================================================
     const CHARACTERS = [
-      { id: 'vanguard', name: 'Vanguard-01', role: 'Chiến binh Quân đội', hp: 130, shield: 80, speed: 1.0, dmgMult: 1.05, primary: 0x2563eb, accent: 0x38bdf8, visor: 0x00f0ff, archetype: 'soldier', skillName: 'Tactical Stim', skillDesc: 'Tăng 45% tốc chạy & hồi 60 HP tức thì.', cd: 10, defaultWeapon: 'ar77', desc: 'Chiến binh xung kích tuyến đầu của Hạm đội Địa Cầu với bộ giáp hợp kim titan.' },
-      { id: 'ghost', name: 'Ghost-7', role: 'Xạ thủ Bắn tỉa', hp: 100, shield: 70, speed: 1.08, dmgMult: 1.15, primary: 0x334155, accent: 0x22d3ee, visor: 0x38bdf8, archetype: 'sniper', skillName: 'Thermal Piercing', skillDesc: 'Cường hóa phát bắn tiếp theo gây 220% sát thương.', cd: 12, defaultWeapon: 'xr9', desc: 'Bóng ma trinh sát tầm xa trang bị kính ngắm nhiệt và áo choàng tàng hình.' },
-      { id: 'phantom', name: 'Phantom-X', role: 'Sát thủ Tốc độ cao', hp: 95, shield: 75, speed: 1.25, dmgMult: 1.1, primary: 0x7e22ce, accent: 0xf43f5e, visor: 0xff007f, archetype: 'assassin', skillName: 'Phase Blink Dash', skillDesc: 'Dịch chuyển tức thời 16m về phía trước.', cd: 8, defaultWeapon: 'katana', desc: 'Sát thủ siêu thanh sử dụng động cơ phản trọng lực để áp sát mục tiêu chớp nhoáng.' },
-      { id: 'titan', name: 'Titan-MK4', role: 'Chiến binh Giáp nặng', hp: 180, shield: 120, speed: 0.85, dmgMult: 1.0, primary: 0x475569, accent: 0xf59e0b, visor: 0xfbbf24, archetype: 'heavy', skillName: 'Aegis Dome Shield', skillDesc: 'Bật khiên năng lượng cầu & hồi đầy Shield.', cd: 14, defaultWeapon: 'm240', desc: 'Pháo đài di động bọc giáp hạng nặng, chuyên càn quét và chống chịu hỏa lực.' },
-      { id: 'unit9000', name: 'Unit-9000', role: 'Chiến binh Robot', hp: 145, shield: 100, speed: 0.96, dmgMult: 1.08, primary: 0xd97706, accent: 0xfef08a, visor: 0xff4500, archetype: 'robot', skillName: 'Micro-Missile Barrage', skillDesc: 'Phóng loạt tên lửa plasma tầm nhiệt diện rộng.', cd: 11, defaultWeapon: 'm240', desc: 'Người máy chiến đấu tự hành thế hệ 9 với lõi phản ứng hạt nhân mini.' },
-      { id: 'nova', name: 'Nova-Valkyrie', role: 'Nữ chiến binh Tương lai', hp: 115, shield: 95, speed: 1.12, dmgMult: 1.12, primary: 0xf8fafc, accent: 0xfbbf24, visor: 0x00f0ff, archetype: 'valkyrie', skillName: 'Orbital Ion Strike', skillDesc: 'Gọi chùm tia Ion vệ tinh giáng xuống mục tiêu.', cd: 13, defaultWeapon: 'lzr500', desc: 'Nữ chiến binh cánh quang năng chỉ huy hỏa lực quỹ đạo từ tầng bình lưu.' },
-      { id: 'kaelen', name: 'Kaelen-Blade', role: 'Chiến binh Kiếm năng lượng', hp: 125, shield: 85, speed: 1.18, dmgMult: 1.15, primary: 0x991b1b, accent: 0x38bdf8, visor: 0x00ffff, archetype: 'samurai', skillName: 'Plasma Wave Slash', skillDesc: 'Chém sóng năng lượng tầm xa xuyên mục tiêu.', cd: 9, defaultWeapon: 'katana', desc: 'Kiếm sĩ cyber kế thừa kiếm thuật cổ đại kết hợp lưỡi kiếm plasma 5000 độ.' },
-      { id: 'nexus', name: 'Nexus-Tech', role: 'Chiến binh Công nghệ cao', hp: 110, shield: 110, speed: 1.05, dmgMult: 1.05, primary: 0x059669, accent: 0x34d399, visor: 0x6ee7b7, archetype: 'tech', skillName: 'Nano-Repair Pulse', skillDesc: 'Hồi phục toàn bộ Shield và 60 HP cho bản thân.', cd: 12, defaultWeapon: 'lzr500', desc: 'Kỹ sư chiến trường điều khiển hàng triệu robot nano tái tạo giáp tức thì.' },
-      { id: 'viper', name: 'Viper-Recon', role: 'Trinh sát Độc tố', hp: 110, shield: 80, speed: 1.15, dmgMult: 1.1, primary: 0x1e293b, accent: 0x84cc16, visor: 0xa3e635, archetype: 'assassin', skillName: 'Acid Nova Blast', skillDesc: 'Kích nổ cầu plasma ăn mòn quanh bản thân.', cd: 10, defaultWeapon: 'ar77', desc: 'Chuyên gia tác chiến sinh hóa với vũ khí ăn mòn giáp hợp kim.' },
-      { id: 'colossus', name: 'Colossus-Prime', role: 'Thiết giáp Hạng nặng', hp: 190, shield: 110, speed: 0.84, dmgMult: 1.1, primary: 0x18181b, accent: 0xea580c, visor: 0xf97316, archetype: 'heavy', skillName: 'Seismic Slam', skillDesc: 'Tạo sóng chấn động 15m gây sát thương lớn.', cd: 12, defaultWeapon: 'm240', desc: 'Cỗ máy hủy diệt bọc giáp dung nham chuyên phá vỡ phòng tuyến địch.' },
-      { id: 'spectre', name: 'Spectre-S', role: 'Bóng ma Bắn tỉa', hp: 95, shield: 85, speed: 1.14, dmgMult: 1.18, primary: 0x1e1b4b, accent: 0x818cf8, visor: 0xf43f5e, archetype: 'sniper', skillName: 'Active Camouflage', skillDesc: 'Tàng hình quang học trong 6 giây.', cd: 13, defaultWeapon: 'xr9', desc: 'Xạ thủ bóng đêm chuyên tiêu diệt mục tiêu từ những góc khuất không tưởng.' },
-      { id: 'seraph', name: 'Seraph-Prime', role: 'Nữ chiến binh Quang năng', hp: 120, shield: 100, speed: 1.1, dmgMult: 1.12, primary: 0xfef3c7, accent: 0x0284c7, visor: 0x38bdf8, archetype: 'valkyrie', skillName: 'Solar Flare Burst', skillDesc: 'Bùng nổ hào quang mặt trời gây sát thương diện rộng.', cd: 11, defaultWeapon: 'lzr500', desc: 'Thiên thần hộ mệnh của Liên minh Ngân hà mang sức mạnh lõi sao.' },
-      { id: 'ronin', name: 'Ronin-Zero', role: 'Kiếm sĩ Hư không', hp: 115, shield: 90, speed: 1.22, dmgMult: 1.18, primary: 0x3b0764, accent: 0xc084fc, visor: 0xe879f9, archetype: 'samurai', skillName: 'Shadow Dash Strike', skillDesc: 'Lướt chém hư không gây sát thương cực lớn.', cd: 9, defaultWeapon: 'katana', desc: 'Lãng khách không gian điều khiển năng lượng hố đen trên lưỡi kiếm.' },
-      { id: 'medic', name: 'Cyber-Medic', role: 'Bác sĩ Chiến trường', hp: 125, shield: 95, speed: 1.06, dmgMult: 1.0, primary: 0xe2e8f0, accent: 0xe11d48, visor: 0x38bdf8, archetype: 'tech', skillName: 'Bio-Regen Field', skillDesc: 'Hồi 80 HP và 80 Shield ngay lập tức.', cd: 12, defaultWeapon: 'ar77', desc: 'Đơn vị cứu hộ tiền tuyến giữ cho đồng đội luôn đứng vững giữa làn đạn.' },
-      { id: 'overlord', name: 'Overlord-Z', role: 'Chỉ huy Ngân hà', hp: 140, shield: 110, speed: 1.05, dmgMult: 1.15, primary: 0x09090b, accent: 0xeab308, visor: 0xfacc15, archetype: 'soldier', skillName: 'Commander Overdrive', skillDesc: 'Vô hạn đạn & tăng 50% tốc bắn trong 6 giây.', cd: 15, defaultWeapon: 'ar77', desc: 'Tổng tư lệnh tối cao của Hạm đội Thiên hà với bộ giáp hoàng kim tối thượng.' }
+      { id: 'spectre', name: 'Spectre-S', role: 'Tàng hình Quang học', hp: 105, shield: 80, speed: 1.12, dmgMult: 1.15, primary: 0x1e1b4b, accent: 0x818cf8, visor: 0xf43f5e, archetype: 'sniper', skillName: 'Active Camouflage', skillDesc: 'Tàng hình trong 6 giây & tăng 20% tốc chạy.', cd: 14, defaultWeapon: 'xr9', desc: 'Đặc vụ bóng đêm sở hữu công nghệ bẻ cong ánh sáng giúp tiếp cận mục tiêu vô hình.' },
+      { id: 'phantom', name: 'Phantom-X', role: 'Dịch chuyển Tức thời', hp: 100, shield: 80, speed: 1.2, dmgMult: 1.1, primary: 0x7e22ce, accent: 0xf43f5e, visor: 0xff007f, archetype: 'assassin', skillName: 'Phase Blink', skillDesc: 'Dịch chuyển tức thời 18m về phía trước.', cd: 9, defaultWeapon: 'katana', desc: 'Sát thủ không gian sử dụng lõi lượng tử để dịch chuyển xuyên chiến trường.' },
+      { id: 'vanguard', name: 'Vanguard-01', role: 'Tăng tốc Đột kích', hp: 130, shield: 85, speed: 1.08, dmgMult: 1.05, primary: 0x2563eb, accent: 0x38bdf8, visor: 0x00f0ff, archetype: 'soldier', skillName: 'Overdrive Sprint', skillDesc: 'Tăng 55% tốc độ di chuyển trong 6 giây.', cd: 11, defaultWeapon: 'ar77', desc: 'Chiến binh xung kích trang bị bộ đẩy phản lực siêu thanh áp đảo mọi góc bắn.' },
+      { id: 'titan', name: 'Titan-MK4', role: 'Cường hóa Giáp', hp: 175, shield: 125, speed: 0.86, dmgMult: 1.0, primary: 0x475569, accent: 0xf59e0b, visor: 0xfbbf24, archetype: 'heavy', skillName: 'Aegis Fortify', skillDesc: 'Hồi 60% Giáp, bật khiên & giảm 50% sát thương nhận vào.', cd: 15, defaultWeapon: 'm240', desc: 'Pháo đài di động bọc giáp titan, chuyên chống chịu và mở đường cho đồng đội.' },
+      { id: 'medic', name: 'Cyber-Medic', role: 'Hồi phục Sinh học', hp: 125, shield: 90, speed: 1.05, dmgMult: 1.02, primary: 0xe2e8f0, accent: 0x10b981, visor: 0x34d399, archetype: 'tech', skillName: 'Bio-Surge 35%', skillDesc: 'Hồi phục ngay lập tức 35% Máu tối đa.', cd: 13, defaultWeapon: 'ar77', desc: 'Bác sĩ chiến trường mang lõi nano tái tạo tế bào cực nhanh giữa giao tranh.' },
+      { id: 'nova', name: 'Nova-Valkyrie', role: 'Không kích Quỹ đạo', hp: 115, shield: 95, speed: 1.1, dmgMult: 1.12, primary: 0xf8fafc, accent: 0xfbbf24, visor: 0x00f0ff, archetype: 'valkyrie', skillName: 'Orbital Ion Strike', skillDesc: 'Gọi chùm tia Ion vệ tinh nổ diện rộng tại điểm ngắm.', cd: 14, defaultWeapon: 'lzr500', desc: 'Nữ chiến binh cánh quang năng điều phối hỏa lực vệ tinh từ tầng bình lưu.' },
+      { id: 'kaelen', name: 'Kaelen-Blade', role: 'Kiếm sĩ Năng lượng', hp: 125, shield: 85, speed: 1.16, dmgMult: 1.15, primary: 0x991b1b, accent: 0x38bdf8, visor: 0x00ffff, archetype: 'samurai', skillName: 'Plasma Wave Slash', skillDesc: 'Phóng sóng kiếm năng lượng gây sát thương diện rộng.', cd: 10, defaultWeapon: 'katana', desc: 'Kiếm sĩ cyber kế thừa kiếm thuật cổ đại kết hợp lưỡi kiếm plasma 5000 độ.' },
+      { id: 'overlord', name: 'Overlord-Z', role: 'Chỉ huy Hỏa lực', hp: 140, shield: 105, speed: 1.02, dmgMult: 1.14, primary: 0x09090b, accent: 0xeab308, visor: 0xfacc15, archetype: 'robot', skillName: 'Infinite Overdrive', skillDesc: 'Vô hạn đạn & tăng 45% tốc bắn trong 5.5 giây.', cd: 15, defaultWeapon: 'm240', desc: 'Tổng tư lệnh thiết giáp với lò phản ứng hạt nhân cấp năng lượng vô tận cho vũ khí.' }
     ];
 
     const WEAPONS = [
@@ -1481,6 +1474,7 @@
           cone.rotation.x = Math.PI;
           cone.position.set(x, y, z);
           cone.visible = false;
+          cone.raycast = () => { }; // lửa phản lực không phải hitbox
           jetFlames.push(cone);
           return cone;
         };
@@ -1672,6 +1666,7 @@
         const aegisDome = new THREE.Mesh(domeGeo, domeMat);
         aegisDome.position.y = 1.05;
         aegisDome.visible = false;
+        aegisDome.raycast = () => { }; // khiên chỉ là hiệu ứng, không phải hitbox
         root.add(aegisDome);
 
         return {
@@ -1755,6 +1750,7 @@
         if (bossId === 'destroyer_boss') {
           const halo = new THREE.Mesh(new THREE.TorusGeometry(2.4 * scale, 0.16, 10, 32), coreMat);
           halo.position.set(0, 3.4 * scale, -0.9 * scale);
+          halo.raycast = () => { };
           root.add(halo);
         }
 
@@ -1799,6 +1795,7 @@
           rig.userData.shieldFlashTimer -= 0.016;
           p.aegisDome.visible = true;
           p.aegisDome.rotation.y = time * 3;
+          if (rig.userData.shieldFlashTimer <= 0) p.aegisDome.visible = false;
         }
 
         const showFlames = isJumping || isDashing;
@@ -1957,7 +1954,24 @@
         }
       },
 
+      clearAllEffects() {
+        [...this.projectiles, ...this.particles, ...this.casings, ...this.afterimages, ...this.shockwaves].forEach(item => {
+          if (item.mesh) {
+            this.scene.remove(item.mesh);
+            this.disposeObject(item.mesh);
+          }
+        });
+        this.muzzleLights.forEach(ml => this.scene.remove(ml.light));
+        this.projectiles = [];
+        this.particles = [];
+        this.casings = [];
+        this.afterimages = [];
+        this.shockwaves = [];
+        this.muzzleLights = [];
+      },
+
       buildBattleMap(mapId) {
+        this.clearAllEffects();
         this.clearGroup(this.mapGroup);
         this.colliders = [];
         this.targetDrones = [];
@@ -2779,35 +2793,61 @@
         UI.updateCombatHUD();
       },
 
+      onEliminationReward() {
+        if (!this.alive) return;
+        const healHp = Math.round(this.maxHp * 0.45);
+        const healShield = Math.round(this.maxShield * 0.45);
+        this.hp = Math.min(this.maxHp, this.hp + healHp);
+        this.shield = Math.min(this.maxShield, this.shield + healShield);
+        Engine3D.spawnExplosion(this.pos.clone().add(new THREE.Vector3(0, 1.1, 0)), 0x10b981, 16, 0.8);
+        Engine3D.spawnShockwaveRing(this.pos.clone().add(new THREE.Vector3(0, 0.1, 0)), 0x38bdf8, 3.5);
+        UI.updateCombatHUD();
+      },
+
       triggerSkill() {
         if (!this.alive || this.skillCooldown > 0) return;
         const cDef = CHARACTERS.find(c => c.id === State.selectedCharId) || CHARACTERS[0];
         this.skillCooldown = cDef.cd;
-        this.skillActiveTimer = 6.0;
+        this.skillActiveTimer = cDef.id === 'overlord' ? 5.5 : 6.0;
         SoundFX.skill();
 
         const forward = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
 
-        if (cDef.id === 'vanguard' || cDef.id === 'medic' || cDef.id === 'nexus') {
-          this.hp = Math.min(this.maxHp, this.hp + 60);
-          this.shield = Math.min(this.maxShield, this.shield + 80);
-          Engine3D.spawnExplosion(this.pos.clone().add(new THREE.Vector3(0, 1.2, 0)), 0x34d399, 20, 0.85);
+        if (cDef.id === 'medic') {
+          const healAmount = Math.round(this.maxHp * 0.35);
+          this.hp = Math.min(this.maxHp, this.hp + healAmount);
+          Engine3D.spawnExplosion(this.pos.clone().add(new THREE.Vector3(0, 1.2, 0)), 0x34d399, 22, 0.9);
           Engine3D.spawnShockwaveRing(this.pos.clone().add(new THREE.Vector3(0, 0.1, 0)), 0x34d399, 4.5);
         } else if (cDef.id === 'titan') {
-          this.shield = this.maxShield;
+          this.shield = Math.min(this.maxShield, this.shield + Math.round(this.maxShield * 0.6));
           if (this.rig) this.rig.parts.aegisDome.visible = true;
-        } else if (cDef.id === 'phantom' || cDef.id === 'ronin') {
-          const target = this.pos.clone().addScaledVector(forward, 16);
-          target.x = Math.max(-75, Math.min(75, target.x));
-          target.z = Math.max(-75, Math.min(75, target.z));
+          Engine3D.spawnShockwaveRing(this.pos.clone().add(new THREE.Vector3(0, 0.1, 0)), 0xfbbf24, 4.2);
+        } else if (cDef.id === 'phantom') {
+          let target = this.pos.clone();
+          for (let step = 1; step <= 18; step++) {
+            const testPos = this.pos.clone().addScaledVector(forward, step);
+            testPos.x = Math.max(-75, Math.min(75, testPos.x));
+            testPos.z = Math.max(-75, Math.min(75, testPos.z));
+            if (this.checkCollision(testPos)) break;
+            target.copy(testPos);
+          }
           Engine3D.spawnTracer(this.pos.clone().add(new THREE.Vector3(0, 1, 0)), target.clone().add(new THREE.Vector3(0, 1, 0)), 0xc084fc, 0.28);
           this.pos.copy(target);
         } else if (cDef.id === 'spectre') {
-          if (this.rig) this.rig.root.traverse(o => { if (o.material) { o.material.transparent = true; o.material.opacity = 0.22; } });
+          if (this.rig) {
+            this.rig.root.traverse(o => {
+              if (o.material) {
+                o.material.transparent = true;
+                o.material.opacity = 0.14;
+              }
+            });
+          }
+        } else if (cDef.id === 'vanguard' || cDef.id === 'overlord') {
+          Engine3D.spawnShockwaveRing(this.pos.clone().add(new THREE.Vector3(0, 0.1, 0)), cDef.visor, 4.0);
         } else {
           const strikePos = this.pos.clone().addScaledVector(forward, 14);
           strikePos.y = 0.5;
-          if (cDef.id === 'nova' || cDef.id === 'seraph') {
+          if (cDef.id === 'nova') {
             Engine3D.spawnTracer(strikePos.clone().add(new THREE.Vector3(0, 45, 0)), strikePos, 0xfbbf24, 0.68);
           } else {
             Engine3D.spawnTracer(this.pos.clone().add(new THREE.Vector3(0, 1.3, 0)), strikePos, cDef.visor, 0.35);
@@ -2915,7 +2955,7 @@
           const hits = raycaster.intersectObject(drone.rig.root, true);
           if (hits.length > 0 && hits[0].distance <= closestWallDist) {
             endPoint.copy(hits[0].point);
-            const isHead = hits[0].point.y > 1.45;
+            const isHead = (hits[0].point.y - drone.rig.root.position.y) > 1.62;
             this.damageDrone(drone, isHead ? finalBaseDmg * 2 : finalBaseDmg, isHead);
           }
         });
@@ -2935,7 +2975,7 @@
             const hits = raycaster.intersectObject(remote.group, true);
             if (hits.length > 0 && hits[0].distance <= closestWallDist) {
               endPoint.copy(hits[0].point);
-              const isHead = hits[0].point.y > 1.45;
+              const isHead = (hits[0].point.y - remote.group.position.y) > 1.62;
               this.damageRemotePlayer(uid, remote, isHead ? finalBaseDmg * 2 : finalBaseDmg, isHead);
             }
           });
@@ -2969,6 +3009,7 @@
           drone.respawnTimer = 4.0;
           State.kills++;
           State.credits += 25;
+          this.onEliminationReward();
           UI.triggerKillStreak();
           UI.addKillFeed(State.callsign, 'HOLO-DRONE #' + drone.id.split('_')[1], State.selectedWeaponId, isHeadshot);
           Multiplayer.saveProfile();
@@ -3116,8 +3157,12 @@
           }
         }
 
-        if (performance.now() - this.lastDamagedTime > 4000 && this.shield < this.maxShield) {
-          this.shield = Math.min(this.maxShield, this.shield + 15 * dt);
+        const timeSinceDamage = performance.now() - this.lastDamagedTime;
+        if (timeSinceDamage > 6500 && this.shield < this.maxShield) {
+          this.shield = Math.min(this.maxShield, this.shield + 6 * dt);
+        }
+        if (timeSinceDamage > 8000 && this.hp < this.maxHp) {
+          this.hp = Math.min(this.maxHp, this.hp + 2.5 * dt);
         }
 
         let moveForward = 0;
@@ -3135,7 +3180,8 @@
 
         const isSprinting = moveForward > 0 && Math.hypot(moveForward, moveRight) > 0.2;
         let speed = 10.2 * cDef.speed;
-        if (cDef.id === 'vanguard' && this.skillActiveTimer > 0) speed *= 1.35;
+        if (cDef.id === 'vanguard' && this.skillActiveTimer > 0) speed *= 1.55;
+        if (cDef.id === 'spectre' && this.skillActiveTimer > 0) speed *= 1.20;
         if (this.isAiming) speed *= 0.65;
 
         const forwardVec = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
@@ -3279,6 +3325,18 @@
         );
         for (let i = 0; i < Engine3D.colliders.length; i++) {
           if (playerBox.intersectsBox(Engine3D.colliders[i])) return true;
+        }
+        if (State.mode === 'dungeon' && DungeonMode.bossMesh && DungeonMode.bossState.hp > 0) {
+          const bPos = DungeonMode.bossState.pos;
+          if (Math.hypot(pos.x - bPos.x, pos.z - bPos.z) < 2.2) return true;
+        }
+        for (const [, entry] of Engine3D.remoteMeshes) {
+          if (entry.data && entry.data.alive !== false) {
+            const rPos = entry.group.position;
+            if (Math.hypot(pos.x - rPos.x, pos.z - rPos.z) < 0.85 && Math.abs(pos.y - rPos.y) < 1.6) {
+              return true;
+            }
+          }
         }
         return false;
       }
@@ -3748,6 +3806,7 @@
           const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
           sprite.position.set(0, 2.35, 0);
           sprite.scale.set(2.4, 0.6, 1);
+          sprite.raycast = () => { }; // bảng tên không phải hitbox
           rig.root.add(sprite);
 
           Engine3D.scene.add(rig.root);
@@ -3791,8 +3850,9 @@
             State.sessionKills++;
             State.credits += 50;
             State.exp += 40;
+            PlayerController.onEliminationReward();
             UI.triggerKillStreak();
-            UI.toast(`+50 ◈ Hạ gục ${ev.victimName}!`, 'success');
+            UI.toast(`+50 ◈ & Hồi 45% Máu/Giáp khi hạ gục ${ev.victimName}!`, 'success');
             this.saveProfile();
           }
         } else if (ev.type === 'skill' && ev.origin) {
@@ -4156,6 +4216,7 @@
           const sItem = SHOP_ITEMS.find(s => s.id === bDef.bonusSkin);
           bonusMsg = ` • Mở khóa giáp hiếm: ${sItem ? sItem.name : bDef.bonusSkin}!`;
         }
+        PlayerController.onEliminationReward();
         Multiplayer.saveProfile();
         Multiplayer.broadcastEvent({ type: 'boss_defeated' });
         Game.finishMatch('alpha', false, bDef, bonusMsg);
@@ -4757,7 +4818,7 @@
           `;
         } else if (tab === 'character') {
           icon.textContent = '🧬';
-          title.textContent = 'CHỌN CHIẾN BINH 3D (15 NHÂN VẬT)';
+          title.textContent = 'CHỌN CHIẾN BINH 3D (8 NHÂN VẬT)';
           body.innerHTML = `
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               ${CHARACTERS.map(c => `
