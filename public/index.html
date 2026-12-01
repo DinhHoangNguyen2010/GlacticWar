@@ -2984,6 +2984,7 @@
         Multiplayer.broadcastEvent({
           type: 'hit',
           // targetUid phải là UID tài khoản; targetUid truyền vào hàm là socketId.
+          targetSocketId: targetUid,
           targetUid: remote.data.uid,
           targetName: remote.data.callsign || 'Enemy',
           attackerPos: [this.pos.x, this.pos.z],
@@ -3779,7 +3780,7 @@
           Engine3D.spawnMuzzleFlash(s, wDef.color);
           Engine3D.spawnTracer(s, e, wDef.color, 0.045);
           Engine3D.spawnExplosion(e, wDef.color, 4, 0.4);
-        } else if (ev.type === 'hit' && ev.targetUid === State.uid && State.mode !== 'dungeon') {
+        } else if (ev.type === 'hit' && ev.targetSocketId && ev.targetSocketId === this.socket?.id && State.mode !== 'dungeon') {
           PlayerController.receiveDamage(ev.damage || 20, ev.senderUid, ev.senderName, ev.weaponId, ev.isHeadshot, ev.attackerPos);
         } else if (ev.type === 'boss_defeated' && State.mode === 'dungeon') {
           DungeonMode.onBossDefeated();
