@@ -506,13 +506,32 @@
   <!-- 3. IN-GAME COMBAT HUD                                                 -->
   <!-- ===================================================================== -->
   <div id="ui-hud" class="fixed inset-0 z-20 hidden pointer-events-none">
-    <!-- Top Left: Tactical Mini-Radar -->
-    <div class="hidden sm:flex flex-col items-center gap-1 absolute top-3 left-3 sm:top-5 sm:left-5">
-      <div
-        class="w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden border-2 border-cyan-400/60 shadow-lg shadow-cyan-500/20 relative">
-        <canvas id="radar-canvas" class="w-full h-full block"></canvas>
+    <!-- Top Left: Tactical Mini-Radar & In-Game Chat -->
+    <div class="flex flex-col items-start gap-2 absolute top-3 left-3 sm:top-5 sm:left-5 pointer-events-none">
+      <div class="hidden sm:flex flex-col items-center gap-1">
+        <div
+          class="w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden border-2 border-cyan-400/60 shadow-lg shadow-cyan-500/20 relative">
+          <canvas id="radar-canvas" class="w-full h-full block"></canvas>
+        </div>
+        <span class="font-orbitron text-[10px] tracking-widest text-cyan-400/90 font-bold">RADAR // 150M</span>
       </div>
-      <span class="font-orbitron text-[10px] tracking-widest text-cyan-400/90 font-bold">RADAR // 150M</span>
+
+      <!-- Khung Chat Trong Trận -->
+      <div id="in-game-chat"
+        class="w-64 sm:w-72 rounded-xl bg-slate-950/65 backdrop-blur-md border border-cyan-400/30 p-2 flex flex-col gap-1.5 pointer-events-auto transition-opacity duration-300 opacity-75 hover:opacity-100">
+        <div id="chat-messages"
+          class="h-24 sm:h-28 overflow-y-auto text-[11px] sm:text-xs space-y-1 pr-1 font-inter break-words">
+          <div class="text-cyan-300/80 italic">Nhấn [Enter] hoặc chạm vào ô dưới để chat...</div>
+        </div>
+        <div class="flex gap-1">
+          <input id="chat-input" type="text" maxlength="120" placeholder="[Enter] Nhập tin nhắn..."
+            class="flex-1 bg-slate-900/90 border border-slate-700 focus:border-cyan-400 rounded-lg px-2 py-1 text-xs text-white outline-none" />
+          <button onclick="UI.sendChatMessage()"
+            class="px-2.5 py-1 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-orbitron font-bold text-[10px] cursor-pointer">
+            GỬI
+          </button>
+        </div>
+      </div>
     </div>
 
     <!-- Top Center: Team Scoreboard or Boss HP Bar + Match Timer -->
@@ -2407,6 +2426,27 @@
 
       initControls() {
         window.addEventListener('keydown', (e) => {
+          const chatInput = document.getElementById('chat-input');
+          if (document.activeElement === chatInput) {
+            if (e.code === 'Enter') {
+              e.preventDefault();
+              UI.sendChatMessage();
+              chatInput.blur();
+            } else if (e.code === 'Escape') {
+              chatInput.blur();
+            }
+            return;
+          }
+
+          if (State.mode !== 'lobby' && e.code === 'Enter') {
+            e.preventDefault();
+            if (document.pointerLockElement) {
+              try { document.exitPointerLock(); } catch (_) { }
+            }
+            if (chatInput) chatInput.focus();
+            return;
+          }
+
           if (State.mode !== 'lobby' && e.code === 'Tab') {
             e.preventDefault();
             UI.toggleScoreboard(true);
@@ -3859,6 +3899,8 @@
           const originVec = new THREE.Vector3(...ev.origin);
           Engine3D.spawnExplosion(originVec, 0x00f0ff, 18, 1.1);
           Engine3D.spawnShockwaveRing(originVec, 0x00f0ff, 4.0);
+        } else if (ev.type === 'chat' && ev.message) {
+          UI.appendChatMessage(ev.senderName || 'Chiến Binh', ev.message, ev.team || 'alpha');
         }
       },
 
@@ -4715,6 +4757,44 @@
         feed.prepend(item);
         if (feed.children.length > 5) feed.lastChild.remove();
         setTimeout(() => item.remove(), 6000);
+      },
+
+      appendChatMessage(sender, text, team = 'alpha') {
+        const box = document.getElementById('chat-messages');
+        const container = document.getElementById('in-game-chat');
+        if (!box) return;
+        const line = document.createElement('div');
+        const nameColor = team === 'omega' ? 'text-rose-400' : 'text-sky-400';
+        line.innerHTML = `<span class="font-bold ${nameColor}">${sender}:</span> <span class="text-slate-100"></span>`;
+        line.querySelector('span:last-child').textContent = text;
+        box.appendChild(line);
+        if (box.children.length > 35) box.firstChild.remove();
+        box.scrollTop = box.scrollHeight;
+
+        if (container) {
+          container.classList.remove('opacity-75');
+          container.classList.add('opacity-100');
+          clearTimeout(this._chatFadeTimer);
+          this._chatFadeTimer = setTimeout(() => {
+            if (document.activeElement !== document.getElementById('chat-input')) {
+              container.classList.add('opacity-75');
+            }
+          }, 4500);
+        }
+      },
+
+      sendChatMessage() {
+        const input = document.getElementById('chat-input');
+        if (!input) return;
+        const msg = input.value.trim();
+        if (!msg) return;
+        input.value = '';
+        this.appendChatMessage(State.callsign + ' (Bạn)', msg, State.team);
+        Multiplayer.broadcastEvent({
+          type: 'chat',
+          team: State.team,
+          message: msg
+        });
       },
 
       toast(msg, type = 'info') {
