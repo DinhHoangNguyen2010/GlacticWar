@@ -1165,6 +1165,7 @@
       chatChannel: 'all',
       alphaScore: 0,
       omegaScore: 0,
+      matchEndsAt: 0,
       matchTimeLeft: 300,
       matchFinished: false,
       sessionKills: 0,
@@ -1746,6 +1747,8 @@
         aegisDome.raycast = () => { }; // khiên chỉ là hiệu ứng, không phải hitbox
         root.add(aegisDome);
 
+        this.attachHitbox(root, 0.54 * scaleBulk, 1.96, 0.98, { hitKind: 'character' });
+
         return {
           root,
           userData: { lastStepSign: 1, shieldFlashTimer: 0 },
@@ -1768,6 +1771,17 @@
             dorsalHalo
           }
         };
+      },
+
+      attachHitbox(root, radius, height, yCenter = null, meta = {}) {
+        const geo = new THREE.CylinderGeometry(radius, radius, height, 10);
+        const mat = new THREE.MeshBasicMaterial({ visible: false });
+        const hb = new THREE.Mesh(geo, mat);
+        hb.position.y = yCenter !== null ? yCenter : height * 0.5;
+        hb.userData.isHitbox = true;
+        Object.assign(hb.userData, meta);
+        root.add(hb);
+        return hb;
       },
 
       // Build Towering Dungeon Boss 3D Rig (TITAN / SHADOW / DESTROYER)
@@ -1830,6 +1844,8 @@
           halo.raycast = () => { };
           root.add(halo);
         }
+
+        this.attachHitbox(root, 2.05 * scale, 5.4 * scale, 2.7 * scale, { hitKind: 'boss', headY: 4.15 * scale });
 
         return { root, torso, leftArm, rightArm, leftLeg, rightLeg, reactor, scale };
       },
@@ -3048,22 +3064,30 @@
         if (wDef.melee && this.comboStep === 3) dmgMult *= 1.35;
         const finalBaseDmg = Math.round(wDef.dmg * dmgMult);
 
+        let bestHit = null;
+        const considerHit = (dist, point, isHead, extra) => {
+          if (dist <= closestWallDist && (!bestHit || dist < bestHit.dist)) {
+            bestHit = { dist, point, isHead, ...extra };
+          }
+        };
+
         Engine3D.targetDrones.forEach(drone => {
           if (drone.hp <= 0) return;
           const hits = raycaster.intersectObject(drone.rig.root, true);
-          if (hits.length > 0 && hits[0].distance <= closestWallDist) {
-            endPoint.copy(hits[0].point);
-            const isHead = (hits[0].point.y - drone.rig.root.position.y) > 1.62;
-            this.damageDrone(drone, isHead ? finalBaseDmg * 2 : finalBaseDmg, isHead);
+          const hbHit = hits.find(h => h.object.userData?.isHitbox && h.object.userData?.hitKind === 'character') || hits[0];
+          if (hbHit) {
+            const isHead = (hbHit.point.y - drone.rig.root.position.y) > 1.58;
+            considerHit(hbHit.distance, hbHit.point, isHead, { kind: 'drone', drone });
           }
         });
 
         if (State.mode === 'dungeon' && DungeonMode.bossMesh && DungeonMode.bossState.hp > 0) {
           const hits = raycaster.intersectObject(DungeonMode.bossMesh.root, true);
-          if (hits.length > 0 && hits[0].distance <= closestWallDist) {
-            endPoint.copy(hits[0].point);
-            const isHead = hits[0].point.y > 4.2 * DungeonMode.bossMesh.scale;
-            DungeonMode.inflictBossDamage(isHead ? Math.round(finalBaseDmg * 1.5) : finalBaseDmg, isHead);
+          const hbHit = hits.find(h => h.object.userData?.isHitbox && h.object.userData?.hitKind === 'boss') || hits[0];
+          if (hbHit) {
+            const headThreshold = (hbHit.object.userData?.headY || 4.15 * DungeonMode.bossMesh.scale);
+            const isHead = (hbHit.point.y - DungeonMode.bossMesh.root.position.y) > headThreshold;
+            considerHit(hbHit.distance, hbHit.point, isHead, { kind: 'boss' });
           }
         }
 
@@ -3071,12 +3095,23 @@
           Engine3D.remoteMeshes.forEach((remote, uid) => {
             if (remote.data.team === State.team || !remote.data.alive) return;
             const hits = raycaster.intersectObject(remote.group, true);
-            if (hits.length > 0 && hits[0].distance <= closestWallDist) {
-              endPoint.copy(hits[0].point);
-              const isHead = (hits[0].point.y - remote.group.position.y) > 1.62;
-              this.damageRemotePlayer(uid, remote, isHead ? finalBaseDmg * 2 : finalBaseDmg, isHead);
+            const hbHit = hits.find(h => h.object.userData?.isHitbox && h.object.userData?.hitKind === 'remote') || hits[0];
+            if (hbHit) {
+              const isHead = (hbHit.point.y - remote.group.position.y) > 1.58;
+              considerHit(hbHit.distance, hbHit.point, isHead, { kind: 'remote', remoteKey: uid, remote });
             }
           });
+        }
+
+        if (bestHit) {
+          endPoint.copy(bestHit.point);
+          if (bestHit.kind === 'drone') {
+            this.damageDrone(bestHit.drone, bestHit.isHead ? finalBaseDmg * 2 : finalBaseDmg, bestHit.isHead);
+          } else if (bestHit.kind === 'boss') {
+            DungeonMode.inflictBossDamage(bestHit.isHead ? Math.round(finalBaseDmg * 1.5) : finalBaseDmg, bestHit.isHead);
+          } else if (bestHit.kind === 'remote') {
+            this.damageRemotePlayer(bestHit.remoteKey, bestHit.remote, bestHit.isHead ? finalBaseDmg * 2 : finalBaseDmg, bestHit.isHead);
+          }
         }
 
         Engine3D.spawnTracer(muzzlePos, endPoint, wDef.color, wDef.melee ? 0.34 : (wDef.id === 'xr9' ? 0.12 : 0.045));
@@ -3588,6 +3623,10 @@
           if (!r) return;
           State.alphaScore = r.alphaScore || 0;
           State.omegaScore = r.omegaScore || 0;
+          if (typeof r.matchEndsAt === 'number' && r.matchEndsAt > 0) {
+            State.matchEndsAt = r.matchEndsAt;
+            State.matchTimeLeft = Math.max(0, (State.matchEndsAt - Date.now()) / 1000);
+          }
           const alphaEl = document.getElementById('hud-score-alpha');
           const omegaEl = document.getElementById('hud-score-omega');
           if (alphaEl) alphaEl.textContent = State.alphaScore;
@@ -3791,7 +3830,7 @@
             return;
           }
           const r = res.room;
-          this.enterRoomSession(r.roomId, r.roomCode, r.mapId, res.team || 'alpha', r.mode || 'pvp', r.bossId || 'titan_boss', res.players || []);
+          this.enterRoomSession(r.roomId, r.roomCode, r.mapId, res.team || 'alpha', r.mode || 'pvp', r.bossId || 'titan_boss', res.players || [], r);
           UI.toast(`Đã tạo phòng [${r.roomCode}]! Chia sẻ mã để bạn bè vào ngay.`, 'success');
         });
       },
@@ -3823,7 +3862,7 @@
             return;
           }
           const r = res.room;
-          this.enterRoomSession(r.roomId, r.roomCode, r.mapId, res.team || 'alpha', r.mode || 'pvp', r.bossId || 'titan_boss', res.players || []);
+          this.enterRoomSession(r.roomId, r.roomCode, r.mapId, res.team || 'alpha', r.mode || 'pvp', r.bossId || 'titan_boss', res.players || [], r);
           UI.toast(`Đã tham gia phòng [${r.roomCode}]!`, 'success');
         });
       },
@@ -3883,20 +3922,27 @@
         UI.renderScoreboard();
       },
 
-      async enterRoomSession(roomId, roomCode, mapId, team, roomMode = 'pvp', bossId = 'titan_boss', initialPlayers = []) {
+      async enterRoomSession(roomId, roomCode, mapId, team, roomMode = 'pvp', bossId = 'titan_boss', initialPlayers = [], roomInfo = null) {
         this.cleanupSession();
         UI.closeModal();
 
         const isDungeon = roomMode === 'dungeon';
+        const defaultDur = isDungeon ? 420 : 300;
         State.mode = isDungeon ? 'dungeon' : 'multiplayer';
         State.roomId = roomId;
         State.roomCode = roomCode;
         State.selectedMapId = mapId;
         State.selectedBossId = bossId;
         State.team = isDungeon ? 'alpha' : team;
-        State.alphaScore = 0;
-        State.omegaScore = 0;
-        State.matchTimeLeft = isDungeon ? 420 : 300;
+        State.alphaScore = roomInfo?.alphaScore || 0;
+        State.omegaScore = roomInfo?.omegaScore || 0;
+        if (typeof roomInfo?.matchEndsAt === 'number' && roomInfo.matchEndsAt > 0) {
+          State.matchEndsAt = roomInfo.matchEndsAt;
+          State.matchTimeLeft = Math.max(0, (State.matchEndsAt - Date.now()) / 1000);
+        } else {
+          State.matchEndsAt = Date.now() + defaultDur * 1000;
+          State.matchTimeLeft = defaultDur;
+        }
         State.matchFinished = false;
         State.sessionKills = 0;
         State.sessionDeaths = 0;
@@ -3952,6 +3998,8 @@
           sprite.scale.set(2.4, 0.6, 1);
           sprite.raycast = () => { }; // bảng tên không phải hitbox
           rig.root.add(sprite);
+
+          Engine3D.attachHitbox(rig.root, 0.56, 1.98, 0.99, { hitKind: 'remote', remoteKey: p.uid });
 
           Engine3D.scene.add(rig.root);
           entry = {
@@ -4382,6 +4430,7 @@
         State.team = 'alpha';
         State.alphaScore = 0;
         State.omegaScore = 0;
+        State.matchEndsAt = 0;
         State.matchTimeLeft = 999;
         State.matchFinished = false;
         State.sessionKills = 0;
@@ -4473,10 +4522,11 @@
           State.sessionKills = 0;
           State.sessionDeaths = 0;
           State.sessionDamageDealt = 0;
+          State.matchEndsAt = Date.now() + 420 * 1000;
           State.matchTimeLeft = 420;
           const bDef = BOSSES.find(b => b.id === State.selectedBossId) || BOSSES[0];
           if (State.roomId && Multiplayer.ready) {
-            Multiplayer.broadcastEvent({ type: 'room_reset', bossHp: bDef.maxHp, bossPhase: 1 });
+            Multiplayer.broadcastEvent({ type: 'room_reset', durationSec: 420, bossHp: bDef.maxHp, bossPhase: 1 });
           }
           DungeonMode.initDungeonScene(State.selectedBossId);
           PlayerController.spawnLocalPlayer();
@@ -4484,11 +4534,12 @@
           State.matchFinished = false;
           State.sessionKills = 0;
           State.sessionDeaths = 0;
+          State.matchEndsAt = Date.now() + 300 * 1000;
           State.matchTimeLeft = 300;
           document.getElementById('match-end-overlay').classList.add('hidden');
           document.getElementById('match-end-overlay').classList.remove('flex');
           if (State.roomId && Multiplayer.ready) {
-            Multiplayer.broadcastEvent({ type: 'room_reset' });
+            Multiplayer.broadcastEvent({ type: 'room_reset', durationSec: 300 });
           }
           PlayerController.spawnLocalPlayer();
         }
@@ -4596,10 +4647,14 @@
             });
           });
 
-          if ((State.mode === 'multiplayer' || State.mode === 'dungeon') && !State.matchFinished && State.matchTimeLeft > 0) {
-            State.matchTimeLeft -= dt;
-            const mins = Math.floor(Math.max(0, State.matchTimeLeft) / 60);
-            const secs = Math.floor(Math.max(0, State.matchTimeLeft) % 60);
+          if ((State.mode === 'multiplayer' || State.mode === 'dungeon') && !State.matchFinished) {
+            if (State.matchEndsAt > 0) {
+              State.matchTimeLeft = Math.max(0, (State.matchEndsAt - Date.now()) / 1000);
+            } else if (State.matchTimeLeft > 0) {
+              State.matchTimeLeft = Math.max(0, State.matchTimeLeft - dt);
+            }
+            const mins = Math.floor(State.matchTimeLeft / 60);
+            const secs = Math.floor(State.matchTimeLeft % 60);
             const timerEl = document.getElementById('hud-match-timer');
             if (timerEl) timerEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
             if (State.matchTimeLeft <= 0) {
