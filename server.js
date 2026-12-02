@@ -264,6 +264,7 @@ io.on('connection', (socket) => {
 
       const mode = opts?.mode === 'dungeon' ? 'dungeon' : 'pvp';
       const maxPlayers = mode === 'dungeon' ? 4 : 10;
+      const durationSec = mode === 'dungeon' ? 420 : 300;
       let roomCode = normalizeCode(opts?.roomCode || '');
       if (!roomCode) {
         roomCode = generateRoomCode();
@@ -272,6 +273,7 @@ io.on('connection', (socket) => {
         }
       }
 
+      const nowTs = Date.now();
       const roomId = `room_${roomCode}`;
       const roomObj = {
         roomId,
@@ -285,12 +287,13 @@ io.on('connection', (socket) => {
         bossHp: Number(opts?.bossMaxHp || 2800),
         bossMaxHp: Number(opts?.bossMaxHp || 2800),
         bossPhase: 1,
+        matchEndsAt: nowTs + durationSec * 1000,
         status: 'active',
         alphaScore: 0,
         omegaScore: 0,
         maxPlayers,
-        createdAt: Date.now(),
-        updatedAt: Date.now()
+        createdAt: nowTs,
+        updatedAt: nowTs
       };
 
       await saveRoomRecord(roomObj);
@@ -486,8 +489,10 @@ io.on('connection', (socket) => {
     } else if (ev.type === 'room_reset') {
       const roomObj = await getRoomByCode(sess.roomCode);
       if (roomObj) {
+        const dur = Number(ev.durationSec) || (roomObj.mode === 'dungeon' ? 420 : 300);
         roomObj.alphaScore = 0;
         roomObj.omegaScore = 0;
+        roomObj.matchEndsAt = Date.now() + dur * 1000;
         if (typeof ev.bossHp === 'number') roomObj.bossHp = ev.bossHp;
         if (typeof ev.bossPhase === 'number') roomObj.bossPhase = ev.bossPhase;
         await saveRoomRecord(roomObj);
