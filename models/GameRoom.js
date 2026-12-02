@@ -13,6 +13,7 @@ const GameRoomSchema = new mongoose.Schema(
     bossHp: { type: Number, default: 0 },
     bossMaxHp: { type: Number, default: 0 },
     bossPhase: { type: Number, default: 1 },
+    matchEndsAt: { type: Number, default: 0 },
     status: { type: String, default: 'active' },
     alphaScore: { type: Number, default: 0 },
     omegaScore: { type: Number, default: 0 },
