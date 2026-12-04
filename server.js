@@ -27,9 +27,9 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 let dbConnected = false;
 const memProfiles = new Map();
-const memRooms = new Map();
-const activeRoomPlayers = new Map();
-const socketSession = new Map();
+const memRooms = new Map(); // roomCode -> roomObj
+const activeRoomPlayers = new Map(); // roomId -> Map(socketId -> playerState)
+const socketSession = new Map(); // socketId -> { uid, roomId, roomCode }
 
 function hashPassword(raw = '') {
   return crypto.createHash('sha256').update(String(raw)).digest('hex');
@@ -235,6 +235,7 @@ async function removePlayerFromCurrentRoom(socket) {
   }
 }
 
+// REST Health & API Endpoints
 app.get('/health', (req, res) => {
   res.status(200).json({
     ok: true,
@@ -368,6 +369,7 @@ app.get('/api/players', async (req, res) => {
   }
 });
 
+// Socket.IO Real-time Multiplayer & Room Management
 io.on('connection', (socket) => {
   socket.emit('server:hello', {
     socketId: socket.id,
@@ -416,7 +418,6 @@ io.on('connection', (socket) => {
 
       const nowTs = Date.now();
       const roomId = `room_${roomCode}`;
-      const bossMaxHp = Math.max(500, Number(opts?.bossMaxHp || 2800));
       const roomObj = {
         roomId,
         roomCode,
@@ -426,8 +427,8 @@ io.on('connection', (socket) => {
         hostName: String(opts?.callsign || 'Chiến Binh').trim().slice(0, 24),
         mapId: mode === 'dungeon' ? 'dungeon_depths' : (opts?.mapId || 'cyber_city'),
         bossId: mode === 'dungeon' ? (opts?.bossId || 'titan_boss') : null,
-        bossHp: mode === 'dungeon' ? bossMaxHp : 0,
-        bossMaxHp: mode === 'dungeon' ? bossMaxHp : 0,
+        bossHp: Number(opts?.bossMaxHp || 2800),
+        bossMaxHp: Number(opts?.bossMaxHp || 2800),
         bossPhase: 1,
         waveNumber: 1,
         matchEndsAt: nowTs + durationSec * 1000,
@@ -626,18 +627,16 @@ io.on('connection', (socket) => {
     } else if (ev.type === 'boss_damage') {
       const roomObj = await getRoomByCode(sess.roomCode);
       if (roomObj && roomObj.mode === 'dungeon') {
-        const currentHp = typeof roomObj.bossHp === 'number' ? roomObj.bossHp : (roomObj.bossMaxHp || 2800);
-        const incomingHp = Math.max(0, Number(ev.bossHp ?? currentHp));
-        roomObj.bossHp = Math.min(currentHp, incomingHp);
-        roomObj.bossPhase = Math.max(Number(roomObj.bossPhase || 1), Number(ev.bossPhase ?? 1));
+        roomObj.bossHp = Math.max(0, Number(ev.bossHp ?? roomObj.bossHp));
+        roomObj.bossPhase = Number(ev.bossPhase ?? roomObj.bossPhase);
         await saveRoomRecord(roomObj);
         io.to(sess.roomId).emit('room:state', roomObj);
       }
     } else if (ev.type === 'wave_update') {
       const roomObj = await getRoomByCode(sess.roomCode);
       if (roomObj && roomObj.mode === 'survival') {
-        roomObj.waveNumber = Math.max(1, Number(ev.waveNumber ?? roomObj.waveNumber ?? 1));
-        roomObj.alphaScore = Math.max(0, Number(ev.alphaScore ?? roomObj.alphaScore ?? 0));
+        roomObj.waveNumber = Number(ev.waveNumber ?? roomObj.waveNumber);
+        roomObj.alphaScore = Number(ev.alphaScore ?? roomObj.alphaScore);
         await saveRoomRecord(roomObj);
         io.to(sess.roomId).emit('room:state', roomObj);
       }
@@ -648,16 +647,9 @@ io.on('connection', (socket) => {
         roomObj.alphaScore = 0;
         roomObj.omegaScore = 0;
         roomObj.waveNumber = 1;
-        roomObj.bossPhase = 1;
         roomObj.matchEndsAt = Date.now() + dur * 1000;
-        if (typeof ev.bossMaxHp === 'number' && ev.bossMaxHp > 0) {
-          roomObj.bossMaxHp = ev.bossMaxHp;
-        }
-        if (typeof ev.bossHp === 'number') {
-          roomObj.bossHp = Math.max(0, ev.bossHp);
-        } else if (roomObj.mode === 'dungeon') {
-          roomObj.bossHp = roomObj.bossMaxHp || 2800;
-        }
+        if (typeof ev.bossHp === 'number') roomObj.bossHp = ev.bossHp;
+        if (typeof ev.bossPhase === 'number') roomObj.bossPhase = ev.bossPhase;
         await saveRoomRecord(roomObj);
         io.to(sess.roomId).emit('room:state', roomObj);
       }
@@ -677,6 +669,7 @@ io.on('connection', (socket) => {
   });
 });
 
+// Fallback route to serve index.html
 app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
