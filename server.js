@@ -1,5 +1,6 @@
 require('dotenv').config();
 const path = require('path');
+const crypto = require('crypto');
 const express = require('express');
 const http = require('http');
 const cors = require('cors');
@@ -29,6 +30,36 @@ const memProfiles = new Map();
 const memRooms = new Map(); // roomCode -> roomObj
 const activeRoomPlayers = new Map(); // roomId -> Map(socketId -> playerState)
 const socketSession = new Map(); // socketId -> { uid, roomId, roomCode }
+
+function hashPassword(raw = '') {
+  return crypto.createHash('sha256').update(String(raw)).digest('hex');
+}
+
+function defaultProfile(uid, extra = {}) {
+  return {
+    uid,
+    callsign: extra.callsign || ('Chiến Binh #' + Math.floor(100 + Math.random() * 899)),
+    email: extra.email || '',
+    passwordHash: extra.passwordHash || '',
+    credits: extra.credits ?? 600,
+    exp: extra.exp ?? 0,
+    level: extra.level ?? 1,
+    kills: extra.kills ?? 0,
+    deaths: extra.deaths ?? 0,
+    wins: extra.wins ?? 0,
+    selectedCharId: extra.selectedCharId || 'vanguard',
+    selectedWeaponId: 'ar77',
+    unlockedWeapons: Array.isArray(extra.unlockedWeapons) && extra.unlockedWeapons.length ? extra.unlockedWeapons : ['ar77'],
+    selectedArmorId: extra.selectedArmorId || 'armor_recon',
+    unlockedArmors: Array.isArray(extra.unlockedArmors) && extra.unlockedArmors.length ? extra.unlockedArmors : ['armor_recon'],
+    selectedSkinId: extra.selectedSkinId || 'skin_default',
+    unlockedSkins: Array.isArray(extra.unlockedSkins) && extra.unlockedSkins.length ? extra.unlockedSkins : ['skin_default'],
+    friends: Array.isArray(extra.friends) ? extra.friends : [],
+    online: true,
+    currentRoomCode: extra.currentRoomCode || '',
+    lastSeen: Date.now()
+  };
+}
 
 async function connectDatabase() {
   if (!MONGODB_URI) {
@@ -94,38 +125,68 @@ async function saveRoomRecord(roomObj) {
 async function listActiveRooms() {
   const roomsMap = new Map();
 
-  // Chỉ hiển thị phòng thực sự còn người chơi trong phiên server hiện tại.
-  // Các bản ghi MongoDB cũ sau khi server khởi động lại không được xem là phòng đang mở.
+  const enrichRoom = (r) => {
+    const pMap = activeRoomPlayers.get(r.roomId);
+    const liveCount = pMap ? pMap.size : 0;
+    let alphaCount = 0;
+    let omegaCount = 0;
+    if (pMap) {
+      for (const p of pMap.values()) {
+        if (p.team === 'omega') omegaCount++;
+        else alphaCount++;
+      }
+    }
+    return { ...r, playerCount: liveCount, alphaCount, omegaCount };
+  };
+
   if (dbConnected) {
     const docs = await GameRoom.find({ status: 'active' })
       .sort({ updatedAt: -1 })
       .lean();
 
     for (const r of docs) {
-      const liveCount = activeRoomPlayers.get(r.roomId)?.size || 0;
-      if (liveCount > 0) {
-        roomsMap.set(r.roomCode, { ...r, playerCount: liveCount });
+      const enriched = enrichRoom(r);
+      if (enriched.playerCount > 0) {
+        roomsMap.set(r.roomCode, enriched);
       }
     }
   }
 
   for (const [code, r] of memRooms.entries()) {
-    const liveCount = activeRoomPlayers.get(r.roomId)?.size || 0;
-    if (r.status === 'active' && liveCount > 0 && !roomsMap.has(code)) {
-      roomsMap.set(code, { ...r, playerCount: liveCount });
+    const enriched = enrichRoom(r);
+    if (r.status === 'active' && enriched.playerCount > 0 && !roomsMap.has(code)) {
+      roomsMap.set(code, enriched);
     }
   }
 
   return Array.from(roomsMap.values()).slice(0, 30);
 }
 
+async function getProfileByUid(uid) {
+  if (!uid) return null;
+  if (memProfiles.has(uid)) return memProfiles.get(uid);
+  if (dbConnected) {
+    const doc = await PlayerProfile.findOne({ uid }).lean();
+    if (doc) {
+      memProfiles.set(uid, doc);
+      return doc;
+    }
+  }
+  return null;
+}
+
 async function upsertProfile(data) {
   if (!data || !data.uid) return null;
-  const existingMem = memProfiles.get(data.uid) || {};
+  const existing = (await getProfileByUid(data.uid)) || defaultProfile(data.uid);
+  const expVal = Math.max(0, Number(data.exp ?? existing.exp ?? 0));
   const merged = {
-    ...existingMem,
+    ...existing,
     ...data,
-    level: 1 + Math.floor(Math.max(0, Number(data.exp ?? existingMem.exp ?? 0)) / 500),
+    exp: expVal,
+    level: 1 + Math.floor(expVal / 500),
+    unlockedWeapons: Array.isArray(data.unlockedWeapons) && data.unlockedWeapons.length ? data.unlockedWeapons : (existing.unlockedWeapons || ['ar77']),
+    unlockedArmors: Array.isArray(data.unlockedArmors) && data.unlockedArmors.length ? data.unlockedArmors : (existing.unlockedArmors || ['armor_recon']),
+    unlockedSkins: Array.isArray(data.unlockedSkins) && data.unlockedSkins.length ? data.unlockedSkins : (existing.unlockedSkins || ['skin_default']),
     online: true,
     lastSeen: Date.now()
   };
@@ -154,8 +215,6 @@ async function removePlayerFromCurrentRoom(socket) {
     playersMap.delete(socket.id);
     if (playersMap.size === 0) {
       activeRoomPlayers.delete(roomId);
-
-      // Người cuối cùng rời phòng: xóa hẳn phòng khỏi RAM và MongoDB.
       memRooms.delete(roomCode);
       if (dbConnected) {
         await GameRoom.deleteOne({ roomCode }).catch((err) => {
@@ -184,6 +243,88 @@ app.get('/health', (req, res) => {
     uptime: process.uptime(),
     activeRooms: activeRoomPlayers.size
   });
+});
+
+app.get('/api/profile/:uid', async (req, res) => {
+  try {
+    const p = await getProfileByUid(req.params.uid);
+    if (!p) return res.json({ ok: true, profile: null });
+    res.json({ ok: true, profile: p });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+app.post('/api/auth/register', async (req, res) => {
+  try {
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    const password = String(req.body?.password || '');
+    const callsign = String(req.body?.callsign || '').trim().slice(0, 24);
+    const currentUid = String(req.body?.uid || '').trim();
+
+    if (!email || !password || password.length < 6) {
+      return res.status(400).json({ ok: false, error: 'Email và mật khẩu (>= 6 ký tự) là bắt buộc!' });
+    }
+
+    let existing = null;
+    if (dbConnected) {
+      existing = await PlayerProfile.findOne({ email }).lean();
+    } else {
+      existing = Array.from(memProfiles.values()).find(p => (p.email || '').toLowerCase() === email) || null;
+    }
+
+    if (existing) {
+      return res.status(409).json({ ok: false, error: 'Email này đã được đăng ký! Hãy bấm Đăng Nhập.' });
+    }
+
+    const baseProfile = currentUid ? ((await getProfileByUid(currentUid)) || {}) : {};
+    const uid = 'acc_' + crypto.createHash('sha256').update(email).digest('hex').slice(0, 14);
+    const saved = await upsertProfile({
+      ...baseProfile,
+      uid,
+      email,
+      passwordHash: hashPassword(password),
+      callsign: callsign || baseProfile.callsign || email.split('@')[0]
+    });
+
+    res.json({ ok: true, profile: saved });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message || 'Lỗi đăng ký tài khoản' });
+  }
+});
+
+app.post('/api/auth/login', async (req, res) => {
+  try {
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    const password = String(req.body?.password || '');
+    if (!email || !password) {
+      return res.status(400).json({ ok: false, error: 'Vui lòng nhập đầy đủ email và mật khẩu!' });
+    }
+
+    let found = null;
+    if (dbConnected) {
+      found = await PlayerProfile.findOne({ email }).lean();
+    } else {
+      found = Array.from(memProfiles.values()).find(p => (p.email || '').toLowerCase() === email) || null;
+    }
+
+    if (!found) {
+      return res.status(404).json({ ok: false, error: 'Không tìm thấy tài khoản với email này!' });
+    }
+
+    if (found.passwordHash && found.passwordHash !== hashPassword(password)) {
+      return res.status(401).json({ ok: false, error: 'Mật khẩu không chính xác!' });
+    }
+
+    const hydrated = await upsertProfile({
+      ...found,
+      passwordHash: found.passwordHash || hashPassword(password)
+    });
+
+    res.json({ ok: true, profile: hydrated });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message || 'Lỗi đăng nhập' });
+  }
 });
 
 app.get('/api/rooms', async (req, res) => {
@@ -262,9 +403,11 @@ io.on('connection', (socket) => {
     try {
       await removePlayerFromCurrentRoom(socket);
 
-      const mode = opts?.mode === 'dungeon' ? 'dungeon' : 'pvp';
-      const maxPlayers = mode === 'dungeon' ? 4 : 10;
-      const durationSec = mode === 'dungeon' ? 420 : 300;
+      const allowedModes = ['pvp', 'dungeon', 'survival', 'ffa'];
+      const mode = allowedModes.includes(opts?.mode) ? opts.mode : 'pvp';
+      const maxPlayers = mode === 'dungeon' ? 4 : (mode === 'survival' ? 4 : 10);
+      const durationSec = mode === 'dungeon' ? 420 : (mode === 'survival' ? 360 : 300);
+
       let roomCode = normalizeCode(opts?.roomCode || '');
       if (!roomCode) {
         roomCode = generateRoomCode();
@@ -287,6 +430,7 @@ io.on('connection', (socket) => {
         bossHp: Number(opts?.bossMaxHp || 2800),
         bossMaxHp: Number(opts?.bossMaxHp || 2800),
         bossPhase: 1,
+        waveNumber: 1,
         matchEndsAt: nowTs + durationSec * 1000,
         status: 'active',
         alphaScore: 0,
@@ -298,7 +442,7 @@ io.on('connection', (socket) => {
 
       await saveRoomRecord(roomObj);
 
-      const team = mode === 'dungeon' ? 'alpha' : (opts?.team === 'omega' ? 'omega' : 'alpha');
+      const team = (mode === 'dungeon' || mode === 'survival') ? 'alpha' : (opts?.team === 'omega' ? 'omega' : 'alpha');
       const playerEntry = {
         socketId: socket.id,
         uid: opts?.uid || socket.id,
@@ -306,10 +450,11 @@ io.on('connection', (socket) => {
         team,
         charId: opts?.charId || 'vanguard',
         weaponId: opts?.weaponId || 'ar77',
+        armorId: opts?.armorId || 'armor_recon',
         skinId: opts?.skinId || 'skin_default',
         x: 0,
         y: 0,
-        z: mode === 'dungeon' ? -44 : (team === 'alpha' ? -58 : 58),
+        z: (mode === 'dungeon' || mode === 'survival') ? -44 : (team === 'alpha' ? -58 : 58),
         vx: 0,
         vz: 0,
         ry: 0,
@@ -365,7 +510,7 @@ io.on('connection', (socket) => {
       const roomId = roomObj.roomId;
       if (!activeRoomPlayers.has(roomId)) activeRoomPlayers.set(roomId, new Map());
       const playersMap = activeRoomPlayers.get(roomId);
-      const cap = roomObj.mode === 'dungeon' ? 4 : (roomObj.maxPlayers || 10);
+      const cap = roomObj.maxPlayers || 10;
 
       if (playersMap.size >= cap) {
         if (typeof cb === 'function') cb({ ok: false, error: `Phòng [${roomObj.roomCode}] đã đầy (${cap}/${cap})!` });
@@ -373,7 +518,7 @@ io.on('connection', (socket) => {
       }
 
       let team = opts?.team;
-      if (roomObj.mode === 'dungeon') {
+      if (roomObj.mode === 'dungeon' || roomObj.mode === 'survival') {
         team = 'alpha';
       } else if (team !== 'alpha' && team !== 'omega') {
         let aCnt = 0, oCnt = 0;
@@ -391,10 +536,11 @@ io.on('connection', (socket) => {
         team,
         charId: opts?.charId || 'vanguard',
         weaponId: opts?.weaponId || 'ar77',
+        armorId: opts?.armorId || 'armor_recon',
         skinId: opts?.skinId || 'skin_default',
         x: (Math.random() - 0.5) * 6,
         y: 0,
-        z: roomObj.mode === 'dungeon' ? -44 : (team === 'alpha' ? -58 : 58),
+        z: (roomObj.mode === 'dungeon' || roomObj.mode === 'survival') ? -44 : (team === 'alpha' ? -58 : 58),
         vx: 0,
         vz: 0,
         ry: 0,
@@ -472,7 +618,7 @@ io.on('connection', (socket) => {
 
     if (ev.type === 'kill' && ev.killerTeam) {
       const roomObj = await getRoomByCode(sess.roomCode);
-      if (roomObj && roomObj.mode === 'pvp') {
+      if (roomObj && (roomObj.mode === 'pvp' || roomObj.mode === 'ffa')) {
         if (ev.killerTeam === 'alpha') roomObj.alphaScore = (roomObj.alphaScore || 0) + 1;
         else roomObj.omegaScore = (roomObj.omegaScore || 0) + 1;
         await saveRoomRecord(roomObj);
@@ -486,12 +632,21 @@ io.on('connection', (socket) => {
         await saveRoomRecord(roomObj);
         io.to(sess.roomId).emit('room:state', roomObj);
       }
+    } else if (ev.type === 'wave_update') {
+      const roomObj = await getRoomByCode(sess.roomCode);
+      if (roomObj && roomObj.mode === 'survival') {
+        roomObj.waveNumber = Number(ev.waveNumber ?? roomObj.waveNumber);
+        roomObj.alphaScore = Number(ev.alphaScore ?? roomObj.alphaScore);
+        await saveRoomRecord(roomObj);
+        io.to(sess.roomId).emit('room:state', roomObj);
+      }
     } else if (ev.type === 'room_reset') {
       const roomObj = await getRoomByCode(sess.roomCode);
       if (roomObj) {
-        const dur = Number(ev.durationSec) || (roomObj.mode === 'dungeon' ? 420 : 300);
+        const dur = Number(ev.durationSec) || (roomObj.mode === 'dungeon' ? 420 : (roomObj.mode === 'survival' ? 360 : 300));
         roomObj.alphaScore = 0;
         roomObj.omegaScore = 0;
+        roomObj.waveNumber = 1;
         roomObj.matchEndsAt = Date.now() + dur * 1000;
         if (typeof ev.bossHp === 'number') roomObj.bossHp = ev.bossHp;
         if (typeof ev.bossPhase === 'number') roomObj.bossPhase = ev.bossPhase;
@@ -520,8 +675,6 @@ app.get('*', (req, res) => {
 });
 
 connectDatabase().finally(async () => {
-  // Sau khi server khởi động lại, các socket cũ không còn tồn tại.
-  // Vì vậy mọi phòng active lưu từ phiên trước đều là phòng ma và cần dọn.
   if (dbConnected) {
     try {
       const result = await GameRoom.deleteMany({ status: 'active' });
