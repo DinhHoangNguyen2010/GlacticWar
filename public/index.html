@@ -321,7 +321,7 @@
           <span id="hud-level" class="font-orbitron text-xs sm:text-sm font-bold text-cyan-300">1</span>
           <span class="text-slate-500 text-xs">•</span>
           <span class="text-amber-400 font-bold text-sm">◈</span>
-          <span id="hud-credits" class="font-orbitron text-xs sm:text-sm font-bold text-amber-300">2,500</span>
+          <span id="hud-credits" class="font-orbitron text-xs sm:text-sm font-bold text-amber-300">600</span>
         </div>
 
         <button onclick="UI.openModal('dungeon')"
@@ -913,11 +913,25 @@
     ];
 
     const WEAPONS = [
-      { id: 'ar77', name: 'AR-77 Pulse Rifle', type: 'Súng trường xung lực', dmg: 24, fireRate: 0.11, mag: 32, reloadTime: 1.4, range: 160, spread: 0.014, color: 0x00f0ff, auto: true, zoomFov: 52, desc: 'Súng trường tiêu chuẩn hạm đội, độ chính xác cao và ổn định.' },
-      { id: 'm240', name: 'M240 Vulcan Gatling', type: 'Súng máy hạng nặng', dmg: 17, fireRate: 0.065, mag: 100, reloadTime: 2.3, range: 130, spread: 0.032, color: 0xffb800, auto: true, zoomFov: 58, desc: 'Súng máy 3 nòng tốc độ xả đạn cực khủng, áp chế mọi mục tiêu.' },
-      { id: 'xr9', name: 'XR-9 Rail Sniper', type: 'Súng bắn tỉa điện từ', dmg: 115, fireRate: 0.95, mag: 6, reloadTime: 1.8, range: 280, spread: 0.001, color: 0x38bdf8, auto: false, zoomFov: 22, scope: true, desc: 'Súng bắn tỉa gia tốc từ trường, 1 phát chí mạng hạ gục tức thì.' },
-      { id: 'lzr500', name: 'LZR-500 Helion Beam', type: 'Súng laser năng lượng', dmg: 21, fireRate: 0.085, mag: 50, reloadTime: 1.5, range: 150, spread: 0.006, color: 0xf43f5e, auto: true, zoomFov: 50, desc: 'Bắn chùm tia laser nhiệt năng xuyên giáp không có độ trễ.' },
-      { id: 'katana', name: 'Vortex Plasma Katana', type: 'Kiếm năng lượng', dmg: 85, fireRate: 0.36, mag: 999, reloadTime: 0.1, range: 10.5, spread: 0.14, color: 0xc084fc, auto: false, zoomFov: 60, melee: true, desc: 'Kiếm plasma tần số cao kèm combo chém 3 đòn và phóng sóng năng lượng.' }
+      { id: 'ar77', name: 'AR-77 Pulse Rifle', type: 'Súng trường xung lực (Mặc định)', price: 0, dmg: 24, fireRate: 0.11, mag: 32, reloadTime: 1.4, range: 160, spread: 0.014, color: 0x00f0ff, auto: true, zoomFov: 52, desc: 'Súng trường mặc định của tân binh — cân bằng, ổn định, miễn phí từ đầu.' },
+      { id: 'm240', name: 'M240 Vulcan Gatling', type: 'Súng máy hạng nặng', price: 900, dmg: 18, fireRate: 0.065, mag: 100, reloadTime: 2.3, range: 130, spread: 0.032, color: 0xffb800, auto: true, zoomFov: 58, desc: 'Súng máy 3 nòng tốc độ xả đạn cực khủng, càn quét đám đông và Boss.' },
+      { id: 'xr9', name: 'XR-9 Rail Sniper', type: 'Súng bắn tỉa điện từ', price: 1150, dmg: 115, fireRate: 0.95, mag: 6, reloadTime: 1.8, range: 280, spread: 0.001, color: 0x38bdf8, auto: false, zoomFov: 22, scope: true, desc: 'Súng bắn tỉa gia tốc từ trường, sát thương lớn tầm xa và ống ngắm 3.2X.' },
+      { id: 'lzr500', name: 'LZR-500 Helion Beam', type: 'Súng laser năng lượng', price: 1400, dmg: 22, fireRate: 0.085, mag: 50, reloadTime: 1.5, range: 150, spread: 0.006, color: 0xf43f5e, auto: true, zoomFov: 50, desc: 'Bắn chùm tia laser nhiệt năng đường thẳng cực chính xác.' },
+      { id: 'katana', name: 'Vortex Plasma Katana', type: 'Kiếm năng lượng cận chiến', price: 1650, dmg: 88, fireRate: 0.36, mag: 999, reloadTime: 0.1, range: 10.5, spread: 0.14, color: 0xc084fc, auto: false, zoomFov: 60, melee: true, desc: 'Kiếm plasma cận chiến combo 3 đòn chém, không tốn đạn, tốc độ cao.' }
+    ];
+
+    const ARMORS = [
+      { id: 'armor_recon', name: 'Giáp Trinh Sát Tiêu Chuẩn', price: 0, bonusHp: 0, bonusShield: 0, dmgReduction: 0, color: 0x64748b, desc: 'Bộ giáp khởi đầu cơ bản dành cho chiến binh mới gia nhập.' },
+      { id: 'armor_guardian', name: 'Giáp Hộ Vệ Titanium', price: 750, bonusHp: 35, bonusShield: 30, dmgReduction: 0.08, color: 0x38bdf8, desc: 'Tăng +35 HP, +30 Shield và giảm 8% sát thương nhận vào.' },
+      { id: 'armor_aegis', name: 'Giáp Aegis Phản Lực', price: 1350, bonusHp: 65, bonusShield: 55, dmgReduction: 0.15, color: 0xffb800, desc: 'Tăng +65 HP, +55 Shield và giảm 15% sát thương nhận vào.' },
+      { id: 'armor_omega', name: 'Giáp Chúa Tể Omega', price: 2200, bonusHp: 100, bonusShield: 85, dmgReduction: 0.22, color: 0xf43f5e, desc: 'Giáp tối thượng: +100 HP, +85 Shield và giảm 22% sát thương.' }
+    ];
+
+    const GAME_MODES = [
+      { id: 'pvp', name: 'Đấu Đội (Team PvP)', badge: '5v5 • 30 Điểm', desc: 'Hai đội Alpha & Omega đối đầu trực tiếp. Hạ gục địch để ghi điểm và nhận Token.' },
+      { id: 'ffa', name: 'Hỗn Chiến Tự Do (FFA)', badge: 'Tất Cả Chống Lại Nhau', desc: 'Mỗi chiến binh tự chiến đấu — ai đạt nhiều hạ gục nhất sẽ giành chiến thắng.' },
+      { id: 'survival', name: 'Sinh Tồn Chống Quái (Wave)', badge: '1–4 Người • Nhiều Đợt', desc: 'Phối hợp cùng đồng đội chống lại từng đợt quái & robot ngày càng mạnh.' },
+      { id: 'dungeon', name: 'Hầm Ngục Đánh Boss (Raid)', badge: '1–4 Người • Siêu Boss', desc: 'Hợp lực tiêu diệt Boss khổng lồ với nhiều giai đoạn để nhận thưởng Token & Giáp hiếm.' }
     ];
 
     const MAPS = [
@@ -1139,7 +1153,7 @@
       email: null,
       isAnonymous: true,
       callsign: 'Chiến Binh #' + Math.floor(100 + Math.random() * 899),
-      credits: 2500,
+      credits: 600,
       exp: 0,
       level: 1,
       kills: 0,
@@ -1147,6 +1161,10 @@
       wins: 0,
       selectedCharId: 'vanguard',
       selectedWeaponId: 'ar77',
+      unlockedWeapons: ['ar77'],
+      selectedArmorId: 'armor_recon',
+      unlockedArmors: ['armor_recon'],
+      selectedGameMode: 'pvp',
       selectedMapId: 'cyber_city',
       selectedBossId: 'titan_boss',
       selectedSkinId: 'skin_default',
@@ -2758,11 +2776,12 @@
         }
         const cDef = CHARACTERS.find(c => c.id === State.selectedCharId) || CHARACTERS[0];
         const wDef = WEAPONS.find(w => w.id === State.selectedWeaponId) || WEAPONS[0];
+        const aDef = ARMORS.find(a => a.id === State.selectedArmorId) || ARMORS[0];
 
-        this.maxHp = cDef.hp;
-        this.hp = cDef.hp;
-        this.maxShield = cDef.shield;
-        this.shield = cDef.shield;
+        this.maxHp = cDef.hp + (aDef.bonusHp || 0);
+        this.hp = this.maxHp;
+        this.maxShield = cDef.shield + (aDef.bonusShield || 0);
+        this.shield = this.maxShield;
         this.maxAmmo = wDef.mag;
         this.ammo = wDef.mag;
         this.isReloading = false;
@@ -3171,6 +3190,8 @@
       receiveDamage(amount, attackerUid, attackerName, weaponId, isHeadshot, attackerPos = null) {
         if (!this.alive || this.invulnTimer > 0) return;
         const cDef = CHARACTERS.find(c => c.id === State.selectedCharId) || CHARACTERS[0];
+        const aDef = ARMORS.find(a => a.id === State.selectedArmorId) || ARMORS[0];
+        if (aDef.dmgReduction > 0) amount = Math.max(1, Math.round(amount * (1 - aDef.dmgReduction)));
         if (cDef.id === 'titan' && this.skillActiveTimer > 0) amount = Math.round(amount * 0.5);
 
         this.lastDamagedTime = performance.now();
@@ -3722,9 +3743,12 @@
               State.deaths = found.deaths ?? 0;
               State.wins = found.wins ?? 0;
               State.selectedCharId = found.selectedCharId || 'vanguard';
-              State.selectedWeaponId = found.selectedWeaponId || 'ar77';
+              State.unlockedWeapons = Array.isArray(found.unlockedWeapons) && found.unlockedWeapons.length ? found.unlockedWeapons : ['ar77'];
+              State.selectedWeaponId = State.unlockedWeapons.includes(found.selectedWeaponId) ? found.selectedWeaponId : 'ar77';
+              State.unlockedArmors = Array.isArray(found.unlockedArmors) && found.unlockedArmors.length ? found.unlockedArmors : ['armor_recon'];
+              State.selectedArmorId = State.unlockedArmors.includes(found.selectedArmorId) ? found.selectedArmorId : 'armor_recon';
               State.selectedSkinId = found.selectedSkinId || 'skin_default';
-              State.unlockedSkins = found.unlockedSkins || ['skin_default'];
+              State.unlockedSkins = Array.isArray(found.unlockedSkins) && found.unlockedSkins.length ? found.unlockedSkins : ['skin_default'];
               State.friends = found.friends || [];
             }
           }
@@ -3750,6 +3774,9 @@
           wins: State.wins,
           selectedCharId: State.selectedCharId,
           selectedWeaponId: State.selectedWeaponId,
+          unlockedWeapons: State.unlockedWeapons,
+          selectedArmorId: State.selectedArmorId,
+          unlockedArmors: State.unlockedArmors,
           selectedSkinId: State.selectedSkinId,
           unlockedSkins: State.unlockedSkins,
           friends: State.friends,
@@ -3761,28 +3788,102 @@
         this.pushProfileToServer();
       },
 
+      applyHydratedProfile(p) {
+        if (!p) return;
+        State.uid = p.uid || State.uid;
+        localStorage.setItem('gw_uid', State.uid);
+        State.callsign = p.callsign || State.callsign;
+        localStorage.setItem('gw_callsign', State.callsign);
+        State.email = p.email || '';
+        State.isAnonymous = !State.email;
+        State.credits = Number(p.credits ?? 600);
+        State.exp = Number(p.exp ?? 0);
+        State.level = Number(p.level ?? (1 + Math.floor(State.exp / 500)));
+        State.kills = Number(p.kills ?? 0);
+        State.deaths = Number(p.deaths ?? 0);
+        State.wins = Number(p.wins ?? 0);
+        State.selectedCharId = p.selectedCharId || 'vanguard';
+        State.unlockedWeapons = Array.isArray(p.unlockedWeapons) && p.unlockedWeapons.length ? p.unlockedWeapons : ['ar77'];
+        State.selectedWeaponId = State.unlockedWeapons.includes(p.selectedWeaponId) ? p.selectedWeaponId : 'ar77';
+        State.unlockedArmors = Array.isArray(p.unlockedArmors) && p.unlockedArmors.length ? p.unlockedArmors : ['armor_recon'];
+        State.selectedArmorId = State.unlockedArmors.includes(p.selectedArmorId) ? p.selectedArmorId : 'armor_recon';
+        State.unlockedSkins = Array.isArray(p.unlockedSkins) && p.unlockedSkins.length ? p.unlockedSkins : ['skin_default'];
+        State.selectedSkinId = State.unlockedSkins.includes(p.selectedSkinId) ? p.selectedSkinId : 'skin_default';
+        State.friends = Array.isArray(p.friends) ? p.friends : [];
+        localStorage.setItem('gw_account_vault_' + State.uid, JSON.stringify({
+          uid: State.uid,
+          email: State.email,
+          callsign: State.callsign,
+          credits: State.credits,
+          exp: State.exp,
+          level: State.level,
+          kills: State.kills,
+          deaths: State.deaths,
+          wins: State.wins,
+          selectedCharId: State.selectedCharId,
+          selectedWeaponId: State.selectedWeaponId,
+          unlockedWeapons: State.unlockedWeapons,
+          selectedArmorId: State.selectedArmorId,
+          unlockedArmors: State.unlockedArmors,
+          selectedSkinId: State.selectedSkinId,
+          unlockedSkins: State.unlockedSkins,
+          friends: State.friends
+        }));
+      },
+
       async registerEmail(email, password, callsign) {
         if (!email || !password || password.length < 6) {
           return UI.toast('Vui lòng nhập email và mật khẩu (>= 6 ký tự)!', 'error');
         }
-        if (callsign && callsign.trim()) State.callsign = callsign.trim().slice(0, 24);
-        State.email = email.trim();
-        State.isAnonymous = false;
-        this.pushProfileToServer();
-        UI.refreshLobbyUI();
-        UI.closeModal();
-        UI.toast('Đã lưu hồ sơ tài khoản vào MongoDB!', 'success');
+        try {
+          const resp = await fetch('/api/auth/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              email: email.trim(),
+              password,
+              callsign: (callsign || '').trim(),
+              uid: this.ensureLocalUid()
+            })
+          });
+          const data = await resp.json();
+          if (!resp.ok || !data.ok || !data.profile) {
+            return UI.toast(data.error || 'Không thể đăng ký tài khoản!', 'error');
+          }
+          this.applyHydratedProfile(data.profile);
+          this.pushProfileToServer();
+          Engine3D.refreshTurntableHero();
+          UI.refreshLobbyUI();
+          UI.closeModal();
+          UI.toast(`Đăng ký thành công! Kho đồ & ${State.credits} Token đã được lưu.`, 'success');
+        } catch (err) {
+          UI.toast('Lỗi kết nối khi đăng ký tài khoản!', 'error');
+        }
       },
 
       async loginEmail(email, password) {
         if (!email || !password) {
           return UI.toast('Vui lòng nhập email và mật khẩu!', 'error');
         }
-        State.email = email.trim();
-        State.isAnonymous = false;
-        await this.loadOrCreateProfile();
-        UI.closeModal();
-        UI.toast(`Chào mừng trở lại, ${State.callsign}!`, 'success');
+        try {
+          const resp = await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: email.trim(), password })
+          });
+          const data = await resp.json();
+          if (!resp.ok || !data.ok || !data.profile) {
+            return UI.toast(data.error || 'Đăng nhập thất bại!', 'error');
+          }
+          this.applyHydratedProfile(data.profile);
+          this.pushProfileToServer();
+          Engine3D.refreshTurntableHero();
+          UI.refreshLobbyUI();
+          UI.closeModal();
+          UI.toast(`Đăng nhập thành công! Đã khôi phục kho súng, giáp & ${State.credits} Token.`, 'success');
+        } catch (err) {
+          UI.toast('Lỗi kết nối khi đăng nhập!', 'error');
+        }
       },
 
       async autoMatchmake() {
@@ -4735,11 +4836,15 @@
 
       buildHudWeaponStrip() {
         const strip = document.getElementById('hud-weapon-strip');
-        strip.innerHTML = WEAPONS.map((w, idx) => `
-          <button onclick="PlayerController.switchWeapon('${w.id}')" class="sci-panel px-2.5 py-1 rounded-lg text-[11px] font-orbitron ${State.selectedWeaponId === w.id ? 'border-cyan-400 text-cyan-300' : 'text-slate-400'} cursor-pointer">
-            [${idx + 1}] ${w.name.split(' ')[0]}
-          </button>
-        `).join('');
+        strip.innerHTML = WEAPONS.map((w, idx) => {
+          const owned = w.price === 0 || State.unlockedWeapons.includes(w.id);
+          const active = State.selectedWeaponId === w.id;
+          return `
+            <button onclick="${owned ? `PlayerController.switchWeapon('${w.id}')` : `UI.toast('Chưa sở hữu ${w.name} (${w.price} ◈) — mở Kho Vũ Khí để mua!', 'error')`}" class="sci-panel px-2.5 py-1 rounded-lg text-[11px] font-orbitron ${active ? 'border-cyan-400 text-cyan-300' : (owned ? 'text-slate-200' : 'text-slate-500 opacity-70')} cursor-pointer">
+              [${idx + 1}] ${w.name.split(' ')[0]}${owned ? '' : ' 🔒'}
+            </button>
+          `;
+        }).join('');
       },
 
       triggerKillStreak() {
@@ -5110,45 +5215,132 @@
           `;
         } else if (tab === 'character') {
           icon.textContent = '🧬';
-          title.textContent = 'CHỌN CHIẾN BINH 3D (8 NHÂN VẬT)';
+          title.textContent = 'CHỌN CHIẾN BINH 3D (BÊN TRÁI: DANH SÁCH • BÊN PHẢI: THÔNG TIN)';
+          const activeChar = CHARACTERS.find(c => c.id === State.selectedCharId) || CHARACTERS[0];
+          const activeArmor = ARMORS.find(a => a.id === State.selectedArmorId) || ARMORS[0];
+          const totalHp = activeChar.hp + (activeArmor.bonusHp || 0);
+          const totalShield = activeChar.shield + (activeArmor.bonusShield || 0);
+          const defaultWep = WEAPONS.find(w => w.id === activeChar.defaultWeapon) || WEAPONS[0];
+          const isCharEquipped = State.selectedCharId === activeChar.id;
+
           body.innerHTML = `
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              ${CHARACTERS.map(c => `
-                <div onclick="UI.selectCharacter('${c.id}')" class="sci-card p-3.5 rounded-xl cursor-pointer ${State.selectedCharId === c.id ? 'active' : ''}">
-                  <div class="flex items-center justify-between mb-1">
-                    <span class="text-[11px] font-orbitron text-cyan-400">${c.role}</span>
-                    <span class="w-3 h-3 rounded-full" style="background:#${c.visor.toString(16).padStart(6, '0')}"></span>
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-5 h-full">
+              <div class="md:col-span-5 flex flex-col gap-2 max-h-[62vh] overflow-y-auto pr-1">
+                ${CHARACTERS.map(c => {
+                  const selected = c.id === activeChar.id;
+                  return `
+                    <button type="button" onclick="UI.previewCharacterInModal('${c.id}')" class="sci-card w-full p-3 rounded-xl text-left flex items-center justify-between gap-3 cursor-pointer ${selected ? 'active' : ''}">
+                      <div class="flex items-center gap-3 min-w-0">
+                        <span class="w-3.5 h-3.5 rounded-full shrink-0 border border-white/40" style="background:#${c.visor.toString(16).padStart(6, '0')}"></span>
+                        <div class="min-w-0">
+                          <div class="font-orbitron text-sm font-bold text-white truncate">${c.name}</div>
+                          <div class="text-[11px] text-cyan-300 truncate">${c.role}</div>
+                        </div>
+                      </div>
+                      <span class="text-[11px] font-orbitron px-2 py-0.5 rounded ${State.selectedCharId === c.id ? 'bg-cyan-500 text-slate-950 font-bold' : 'bg-slate-800 text-slate-300'}">
+                        ${State.selectedCharId === c.id ? 'ĐÃ CHỌN' : 'XEM'}
+                      </span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+
+              <div class="md:col-span-7 bg-slate-900/85 border border-cyan-400/35 rounded-2xl p-4 sm:p-5 flex flex-col justify-between space-y-4">
+                <div class="space-y-3">
+                  <div class="flex items-center justify-between gap-2 border-b border-slate-700/80 pb-3">
+                    <div>
+                      <div class="text-xs font-orbitron text-cyan-400 uppercase tracking-wider">${activeChar.role}</div>
+                      <h3 class="font-orbitron text-2xl font-black text-white mt-0.5">${activeChar.name}</h3>
+                    </div>
+                    <span class="px-3 py-1 rounded-lg bg-amber-500/20 border border-amber-400/50 font-orbitron text-xs font-bold text-amber-300">
+                      HỒI CHIÊU: ${activeChar.cd}s
+                    </span>
                   </div>
-                  <div class="font-orbitron text-base font-bold text-white">${c.name}</div>
-                  <p class="text-xs text-slate-300 mt-1 line-clamp-2">${c.desc}</p>
-                  <div class="mt-2.5 pt-2 border-t border-slate-700/70 flex items-center justify-between text-[11px]">
-                    <span class="text-emerald-400 font-bold">HP ${c.hp} • Giáp ${c.shield}</span>
-                    <span class="text-amber-300 font-bold">⚡ ${c.skillName}</span>
+
+                  <p class="text-xs sm:text-sm text-slate-200 font-inter leading-relaxed">${activeChar.desc}</p>
+
+                  <div class="space-y-2.5 bg-slate-950/70 p-3.5 rounded-xl border border-slate-800">
+                    <div>
+                      <div class="flex justify-between text-xs mb-1">
+                        <span class="text-emerald-400 font-orbitron font-bold">MÁU TỐI ĐA (HP + GIÁP TRANG BỊ)</span>
+                        <span class="font-orbitron font-bold text-white">${totalHp} (${activeChar.hp}${activeArmor.bonusHp ? ' + ' + activeArmor.bonusHp : ''})</span>
+                      </div>
+                      <div class="h-2 bg-slate-800 rounded-full overflow-hidden">
+                        <div class="h-full bg-emerald-400 rounded-full" style="width:${Math.min(100, (totalHp / 280) * 100)}%"></div>
+                      </div>
+                    </div>
+
+                    <div>
+                      <div class="flex justify-between text-xs mb-1">
+                        <span class="text-cyan-400 font-orbitron font-bold">KHIÊN NĂNG LƯỢNG (SHIELD)</span>
+                        <span class="font-orbitron font-bold text-white">${totalShield} (${activeChar.shield}${activeArmor.bonusShield ? ' + ' + activeArmor.bonusShield : ''})</span>
+                      </div>
+                      <div class="h-2 bg-slate-800 rounded-full overflow-hidden">
+                        <div class="h-full bg-cyan-400 rounded-full" style="width:${Math.min(100, (totalShield / 220) * 100)}%"></div>
+                      </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5 pt-1 text-xs">
+                      <div class="bg-slate-900 p-2.5 rounded-lg border border-slate-800">
+                        <div class="text-[10px] text-amber-400 font-orbitron">TỐC ĐỘ DI CHUYỂN</div>
+                        <div class="font-orbitron text-sm font-bold text-white mt-0.5">${Math.round(activeChar.speed * 100)}%</div>
+                      </div>
+                      <div class="bg-slate-900 p-2.5 rounded-lg border border-slate-800">
+                        <div class="text-[10px] text-rose-400 font-orbitron">HỆ SỐ SÁT THƯƠNG</div>
+                        <div class="font-orbitron text-sm font-bold text-white mt-0.5">x${activeChar.dmgMult.toFixed(2)}</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div class="bg-cyan-950/35 border border-cyan-500/30 p-3 rounded-xl">
+                      <div class="text-[11px] font-orbitron text-cyan-300 font-bold">⚡ KỸ NĂNG ĐẶC BIỆT [E]</div>
+                      <div class="text-sm font-bold text-white mt-0.5">${activeChar.skillName}</div>
+                      <div class="text-xs text-slate-300 mt-1">${activeChar.skillDesc}</div>
+                    </div>
+                    <div class="bg-amber-950/25 border border-amber-500/30 p-3 rounded-xl">
+                      <div class="text-[11px] font-orbitron text-amber-300 font-bold">🔫 VŨ KHÍ GỢI Ý</div>
+                      <div class="text-sm font-bold text-white mt-0.5">${defaultWep.name}</div>
+                      <div class="text-xs text-slate-300 mt-1">${State.unlockedWeapons.includes(defaultWep.id) ? 'Đã mở khóa sẵn trong kho' : 'Cần mua bằng Token trong Cửa Hàng/Kho Vũ Khí'}</div>
+                    </div>
                   </div>
                 </div>
-              `).join('')}
+
+                <button type="button" onclick="UI.selectCharacter('${activeChar.id}')" class="btn-aaa-play w-full py-3 rounded-xl text-xs sm:text-sm cursor-pointer">
+                  ${isCharEquipped ? '✓ ĐANG SỬ DỤNG CHIẾN BINH NÀY' : '⚡ XÁC NHẬN CHỌN CHIẾN BINH'}
+                </button>
+              </div>
             </div>
           `;
         } else if (tab === 'weapon') {
           icon.textContent = '🔫';
-          title.textContent = 'KHO VŨ KHÍ NĂNG LƯỢNG (5 LOẠI)';
+          title.textContent = `KHO VŨ KHÍ // SỐ DƯ TOKEN: ${State.credits.toLocaleString()} ◈`;
           body.innerHTML = `
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              ${WEAPONS.map(w => `
-                <div onclick="UI.selectWeapon('${w.id}')" class="sci-card p-4 rounded-xl cursor-pointer ${State.selectedWeaponId === w.id ? 'active' : ''}">
-                  <div class="flex items-center justify-between">
-                    <span class="text-xs font-orbitron text-amber-400">${w.type}</span>
-                    <span class="text-xs px-2 py-0.5 rounded bg-slate-800 text-cyan-300 font-bold">Sát thương: ${w.dmg}</span>
+              ${WEAPONS.map(w => {
+                const owned = w.price === 0 || State.unlockedWeapons.includes(w.id);
+                const equipped = State.selectedWeaponId === w.id;
+                return `
+                  <div class="sci-card p-4 rounded-xl flex flex-col justify-between ${equipped ? 'active' : ''}">
+                    <div>
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-orbitron text-amber-400">${w.type}</span>
+                        <span class="text-xs px-2 py-0.5 rounded bg-slate-800 text-cyan-300 font-bold">Sát thương: ${w.dmg}</span>
+                      </div>
+                      <h3 class="font-orbitron text-lg font-bold text-white mt-1">${w.name}</h3>
+                      <p class="text-xs text-slate-300 mt-1">${w.desc}</p>
+                      <div class="mt-3 grid grid-cols-3 gap-2 text-center bg-slate-950/60 p-2 rounded-lg text-xs">
+                        <div><div class="text-slate-400">Băng đạn</div><div class="font-bold text-white">${w.melee ? 'Vô hạn' : w.mag}</div></div>
+                        <div><div class="text-slate-400">Tầm bắn</div><div class="font-bold text-cyan-300">${w.range}m</div></div>
+                        <div><div class="text-slate-400">Nạp đạn</div><div class="font-bold text-amber-300">${w.reloadTime}s</div></div>
+                      </div>
+                    </div>
+                    <button type="button" onclick="UI.buyOrEquipWeapon('${w.id}')" class="mt-4 w-full py-2.5 rounded-xl font-orbitron text-xs font-bold ${equipped ? 'bg-cyan-500 text-slate-950' : (owned ? 'bg-slate-700 hover:bg-slate-600 text-white' : 'bg-amber-500 hover:bg-amber-400 text-slate-950')} cursor-pointer">
+                      ${equipped ? '✓ ĐANG TRANG BỊ' : (owned ? 'TRANG BỊ SÚNG NÀY' : `MUA SÚNG (${w.price} ◈)`)}
+                    </button>
                   </div>
-                  <h3 class="font-orbitron text-lg font-bold text-white mt-1">${w.name}</h3>
-                  <p class="text-xs text-slate-300 mt-1">${w.desc}</p>
-                  <div class="mt-3 grid grid-cols-3 gap-2 text-center bg-slate-950/60 p-2 rounded-lg text-xs">
-                    <div><div class="text-slate-400">Băng đạn</div><div class="font-bold text-white">${w.melee ? 'Vô hạn' : w.mag}</div></div>
-                    <div><div class="text-slate-400">Tầm bắn</div><div class="font-bold text-cyan-300">${w.range}m</div></div>
-                    <div><div class="text-slate-400">Nạp đạn</div><div class="font-bold text-amber-300">${w.reloadTime}s</div></div>
-                  </div>
-                </div>
-              `).join('')}
+                `;
+              }).join('')}
             </div>
           `;
         } else if (tab === 'maps') {
@@ -5169,27 +5361,59 @@
           `;
         } else if (tab === 'shop') {
           icon.textContent = '🛒';
-          title.textContent = `CỬA HÀNG GIÁP HỢP KIM // SỐ DƯ: ${State.credits.toLocaleString()} ◈`;
+          title.textContent = `CỬA HÀNG GIÁP & SƠN HỢP KIM // SỐ DƯ: ${State.credits.toLocaleString()} ◈`;
           body.innerHTML = `
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              ${SHOP_ITEMS.map(item => {
-            const owned = State.unlockedSkins.includes(item.id);
-            const equipped = State.selectedSkinId === item.id;
-            return `
-                  <div class="sci-card p-4 rounded-xl flex flex-col justify-between ${equipped ? 'active' : ''}">
-                    <div>
-                      <div class="flex justify-between items-center mb-1">
-                        <span class="font-orbitron text-sm font-bold text-white">${item.name}</span>
-                        <span class="text-xs font-orbitron font-bold ${owned ? 'text-emerald-400' : 'text-amber-400'}">${owned ? 'ĐÃ SỞ HỮU' : item.price + ' ◈'}</span>
+            <div class="space-y-6">
+              <div>
+                <div class="font-orbitron text-xs font-bold text-amber-300 mb-3">GIÁP CHIẾN ĐẤU (TĂNG MÁU, GIÁP & GIẢM SÁT THƯƠNG)</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  ${ARMORS.map(arm => {
+                    const owned = arm.price === 0 || State.unlockedArmors.includes(arm.id);
+                    const equipped = State.selectedArmorId === arm.id;
+                    return `
+                      <div class="sci-card p-4 rounded-xl flex flex-col justify-between ${equipped ? 'active' : ''}">
+                        <div>
+                          <div class="flex justify-between items-center mb-1">
+                            <span class="font-orbitron text-sm font-bold text-white">${arm.name}</span>
+                            <span class="text-xs font-orbitron font-bold ${owned ? 'text-emerald-400' : 'text-amber-400'}">${owned ? 'ĐÃ SỞ HỮU' : arm.price + ' ◈'}</span>
+                          </div>
+                          <p class="text-xs text-slate-300">${arm.desc}</p>
+                          <div class="mt-2 text-[11px] font-orbitron text-cyan-300">
+                            +${arm.bonusHp} HP • +${arm.bonusShield} SHIELD • Giảm ${Math.round(arm.dmgReduction * 100)}% DMG
+                          </div>
+                        </div>
+                        <button type="button" onclick="UI.buyOrEquipArmor('${arm.id}')" class="mt-4 w-full py-2 rounded-lg font-orbitron text-xs font-bold ${equipped ? 'bg-cyan-500 text-slate-950' : (owned ? 'bg-slate-700 text-white' : 'bg-amber-500 text-slate-950')} cursor-pointer">
+                          ${equipped ? '✓ ĐANG MẶC GIÁP' : (owned ? 'MẶC GIÁP NÀY' : `MUA GIÁP (${arm.price} ◈)`)}
+                        </button>
                       </div>
-                      <p class="text-xs text-slate-300">${item.desc}</p>
-                    </div>
-                    <button onclick="UI.buyOrEquipSkin('${item.id}')" class="mt-4 w-full py-2 rounded-lg font-orbitron text-xs font-bold ${equipped ? 'bg-cyan-500 text-slate-950' : (owned ? 'bg-slate-700 text-white' : 'bg-amber-500 text-slate-950')} cursor-pointer">
-                      ${equipped ? '✓ ĐANG TRANG BỊ' : (owned ? 'TRANG BỊ NGAY' : `MUA (${item.price} ◈)`)}
-                    </button>
-                  </div>
-                `;
-          }).join('')}
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+
+              <div>
+                <div class="font-orbitron text-xs font-bold text-cyan-300 mb-3">LỚP PHỦ & SƠN HỢP KIM</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  ${SHOP_ITEMS.map(item => {
+                    const owned = item.price === 0 || State.unlockedSkins.includes(item.id);
+                    const equipped = State.selectedSkinId === item.id;
+                    return `
+                      <div class="sci-card p-4 rounded-xl flex flex-col justify-between ${equipped ? 'active' : ''}">
+                        <div>
+                          <div class="flex justify-between items-center mb-1">
+                            <span class="font-orbitron text-sm font-bold text-white">${item.name}</span>
+                            <span class="text-xs font-orbitron font-bold ${owned ? 'text-emerald-400' : 'text-amber-400'}">${owned ? 'ĐÃ SỞ HỮU' : item.price + ' ◈'}</span>
+                          </div>
+                          <p class="text-xs text-slate-300">${item.desc}</p>
+                        </div>
+                        <button type="button" onclick="UI.buyOrEquipSkin('${item.id}')" class="mt-4 w-full py-2 rounded-lg font-orbitron text-xs font-bold ${equipped ? 'bg-cyan-500 text-slate-950' : (owned ? 'bg-slate-700 text-white' : 'bg-amber-500 text-slate-950')} cursor-pointer">
+                          ${equipped ? '✓ ĐANG TRANG BỊ' : (owned ? 'TRANG BỊ NGAY' : `MUA (${item.price} ◈)`)}
+                        </button>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
             </div>
           `;
         } else if (tab === 'multiplayer') {
@@ -5204,11 +5428,14 @@
                   <select id="mp-room-map" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white">
                     ${MAPS.map(m => `<option value="${m.id}" ${m.id === State.selectedMapId ? 'selected' : ''}>${m.name}</option>`).join('')}
                   </select>
+                  <select id="mp-room-mode" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white">
+                    ${GAME_MODES.map(gm => `<option value="${gm.id}" ${gm.id === State.selectedGameMode ? 'selected' : ''}>${gm.name} (${gm.badge})</option>`).join('')}
+                  </select>
                   <select id="mp-room-team" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white">
                     <option value="alpha">Đội ALPHA (Xanh Dương)</option>
                     <option value="omega">Đội OMEGA (Đỏ Crimson)</option>
                   </select>
-                  <button onclick="Multiplayer.createRoom(document.getElementById('mp-room-name').value, document.getElementById('mp-room-map').value, document.getElementById('mp-room-team').value, 'pvp')" class="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-orbitron text-xs font-black cursor-pointer">
+                  <button onclick="State.selectedGameMode = document.getElementById('mp-room-mode').value; Multiplayer.createRoom(document.getElementById('mp-room-name').value, document.getElementById('mp-room-map').value, document.getElementById('mp-room-team').value, document.getElementById('mp-room-mode').value)" class="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-orbitron text-xs font-black cursor-pointer">
                     + TẠO PHÒNG & VÀO TRẬN
                   </button>
                 </div>
@@ -5322,10 +5549,66 @@
         }
       },
 
+      previewCharacterInModal(charId) {
+        State.selectedCharId = charId;
+        Engine3D.refreshTurntableHero();
+        this.refreshLobbyUI();
+        this.openModal('character');
+      },
+
+      buyOrEquipWeapon(weaponId) {
+        const w = WEAPONS.find(item => item.id === weaponId);
+        if (!w) return;
+        const owned = w.price === 0 || State.unlockedWeapons.includes(weaponId);
+        if (owned) {
+          if (!State.unlockedWeapons.includes(weaponId)) State.unlockedWeapons.push(weaponId);
+          this.selectWeapon(weaponId);
+          return;
+        }
+        if (State.credits < w.price) {
+          this.toast(`Không đủ Token! Cần ${w.price} ◈ để mua ${w.name}.`, 'error');
+          return;
+        }
+        State.credits -= w.price;
+        State.unlockedWeapons.push(weaponId);
+        State.selectedWeaponId = weaponId;
+        Engine3D.refreshTurntableHero();
+        this.refreshLobbyUI();
+        Multiplayer.saveProfile();
+        this.openModal('weapon');
+        this.toast(`Đã mua & trang bị ${w.name}!`, 'success');
+      },
+
+      buyOrEquipArmor(armorId) {
+        const arm = ARMORS.find(item => item.id === armorId);
+        if (!arm) return;
+        const owned = arm.price === 0 || State.unlockedArmors.includes(armorId);
+        if (owned) {
+          if (!State.unlockedArmors.includes(armorId)) State.unlockedArmors.push(armorId);
+          State.selectedArmorId = armorId;
+          this.refreshLobbyUI();
+          Multiplayer.saveProfile();
+          this.openModal('shop');
+          this.toast(`Đã mặc ${arm.name}!`, 'success');
+          return;
+        }
+        if (State.credits < arm.price) {
+          this.toast(`Không đủ Token! Cần ${arm.price} ◈ để mua ${arm.name}.`, 'error');
+          return;
+        }
+        State.credits -= arm.price;
+        State.unlockedArmors.push(armorId);
+        State.selectedArmorId = armorId;
+        this.refreshLobbyUI();
+        Multiplayer.saveProfile();
+        this.openModal('shop');
+        this.toast(`Đã mua & trang bị ${arm.name}!`, 'success');
+      },
+
       selectCharacter(charId) {
         State.selectedCharId = charId;
         const cDef = CHARACTERS.find(c => c.id === charId);
-        if (cDef) State.selectedWeaponId = cDef.defaultWeapon;
+        if (cDef && State.unlockedWeapons.includes(cDef.defaultWeapon)) State.selectedWeaponId = cDef.defaultWeapon; else State.selectedWeaponId = 'ar77';
         Engine3D.refreshTurntableHero();
         this.refreshLobbyUI();
         Multiplayer.saveProfile();
